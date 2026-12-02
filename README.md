@@ -76,7 +76,8 @@ and vs inst 1.9–6.9×.
 ### Per shape: every SOTA arm (µs; bold = best)
 
 Every arm of a cell was timed in the same rental, as were ours and the best SOTA. `–` = not timed on that cell.
-- **inst and FlashInfer default** are never the best SOTA. On the 19 cells where inst was timed (H a multiple of 8), it is 1.4–6.0×
+- **inst and FlashInfer default** are never the best SOTA on these B = 1, H ≤ 32 cells. inst *is* the best SOTA on batches of
+  sequences and at H ≥ 64: see `RESULTS_WIDE.md` (H 48–96, B > 1, h0 variants; 11-22 scoreboard, earlier arm generation). On the 19 cells where inst was timed (H a multiple of 8), it is 1.4–6.0×
   slower than the best SOTA. FlashInfer default was timed on 26 cells and is 1.3–6.5× slower.
 - **The scoreboard timed inst only for H a multiple of 8,** and FlashInfer default only for H ≥ 4.
 - **The best SOTA** is FROST (with or without the raised CP fan-out, k32) on most cells, TIRx at H32, the small-bh kernel with an FP32
@@ -175,6 +176,7 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 | `models/` | $0 cost models of the kernel (no GPU; numbers measured on B200 are constants with their source round) | `ceiling.py` (offloading-aware ceiling table: chain / ring / server-supply floors per level and shape); `prep_structure.py` (prep record cost: issue / smem ledger, k-curve, structural options) + `mva.py` (exact MVA of the closed server network); `h16_price.py` (CP H16 pricing on the refit model; `data/` holds the fitted parameters and bootstrap sets); `server_supply/srvsim.py` (dataflow model of server supply on the kernel's own plan code) + `fit*.py` / `sens*.py` (its calibrations). Outputs go to `models/out/`. |
 | `sota/` | the SOTA kernels of the scoreboard, called through FlashInfer on the same inputs and state contract | `__init__.py` (arms `frost`, `frost_k32`, `cake_cp`, `cake_cp_k32`, `smallbh_fp32`, `tirx`, `inst`, `auto`; `candidates(T, H)` = the per-cell comparison set); `install_tirx.sh` (adds apache-tvm + tirx-kernels and a prebuilt sm_100a JIT cache); `vendor/` (the tirx-kernels wheel and cache, see its README) |
 | `licenses/` | upstream licenses | FlashInfer (Apache-2.0), kda-for-kda (MIT), tirx-kernels (Apache-2.0 AND BSD-3-Clause AND MIT, with NOTICE) |
+| `RESULTS_WIDE.md` | the wider-shape scoreboard (H 48–96, B > 1 batches, h0 variants) | measured 11-22 with the earlier arm generation; not reproducible from `arms.json` yet |
 | `NOTES.md` | what was measured, what is closed, what is open | ceiling table, closed levers with numbers, open candidates, measurement rules |
 
 ## The old CP-H generator (`persistent_cph`)
