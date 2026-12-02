@@ -1,0 +1,356 @@
+{
+ "note": "B = 1 single-sequence routes on B200; ratio = ours / best SOTA, measured on the same box per cell (estimate: composed from paired runs)",
+ "cells": [
+  {
+   "H": 32,
+   "T": 32768,
+   "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "tirx",
+   "sota_us": 953.659,
+   "ratio": 0.6081,
+   "estimate": true
+  },
+  {
+   "H": 32,
+   "T": 16384,
+   "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w3",
+   "sota": "tirx",
+   "sota_us": 486.989,
+   "ratio": 0.6192,
+   "estimate": true
+  },
+  {
+   "H": 32,
+   "T": 8192,
+   "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "tirx",
+   "sota_us": 252.498,
+   "ratio": 0.6384,
+   "estimate": true
+  },
+  {
+   "H": 32,
+   "T": 4096,
+   "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "tirx",
+   "sota_us": 134.48,
+   "ratio": 0.6847,
+   "estimate": false
+  },
+  {
+   "H": 32,
+   "T": 2048,
+   "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "tirx",
+   "sota_us": 77.933,
+   "ratio": 0.7401,
+   "estimate": true
+  },
+  {
+   "H": 16,
+   "T": 131072,
+   "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "frost",
+   "sota_us": 1917.718,
+   "ratio": 0.7526,
+   "estimate": false
+  },
+  {
+   "H": 16,
+   "T": 65536,
+   "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "frost",
+   "sota_us": 998.126,
+   "ratio": 0.7411,
+   "estimate": false
+  },
+  {
+   "H": 16,
+   "T": 32768,
+   "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "frost",
+   "sota_us": 537.126,
+   "ratio": 0.7298,
+   "estimate": false
+  },
+  {
+   "H": 16,
+   "T": 16384,
+   "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "frost",
+   "sota_us": 307.214,
+   "ratio": 0.6939,
+   "estimate": false
+  },
+  {
+   "H": 16,
+   "T": 8192,
+   "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "frost",
+   "sota_us": 192.029,
+   "ratio": 0.6422,
+   "estimate": false
+  },
+  {
+   "H": 16,
+   "T": 4096,
+   "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "smallbh_fp32",
+   "sota_us": 123.051,
+   "ratio": 0.6502,
+   "estimate": false
+  },
+  {
+   "H": 16,
+   "T": 2048,
+   "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+   "sota": "smallbh_fp32",
+   "sota_us": 66.117,
+   "ratio": 0.8045,
+   "estimate": false
+  },
+  {
+   "H": 8,
+   "T": 131072,
+   "spec": "sf:4:on:base",
+   "sota": "frost_k32",
+   "sota_us": 1003.976,
+   "ratio": 0.8781,
+   "estimate": false
+  },
+  {
+   "H": 8,
+   "T": 65536,
+   "spec": "sf:4:on:base",
+   "sota": "frost_k32",
+   "sota_us": 542.89,
+   "ratio": 0.8516,
+   "estimate": false
+  },
+  {
+   "H": 8,
+   "T": 32768,
+   "spec": "sf:4:on:base",
+   "sota": "frost_k32",
+   "sota_us": 311.706,
+   "ratio": 0.8041,
+   "estimate": false
+  },
+  {
+   "H": 8,
+   "T": 16384,
+   "spec": "sf:4:on:p3x",
+   "sota": "frost",
+   "sota_us": 190.83,
+   "ratio": 0.7601,
+   "estimate": false
+  },
+  {
+   "H": 8,
+   "T": 8192,
+   "spec": "sf:4:onF:p3x",
+   "sota": "frost",
+   "sota_us": 123.069,
+   "ratio": 0.7312,
+   "estimate": true
+  },
+  {
+   "H": 8,
+   "T": 4096,
+   "spec": "sf:3:on:p3x4",
+   "sota": "frost",
+   "sota_us": 88.248,
+   "ratio": 0.6968,
+   "estimate": true
+  },
+  {
+   "H": 8,
+   "T": 2048,
+   "spec": "sf:3:onF:base",
+   "sota": "smallbh_fp32",
+   "sota_us": 59.608,
+   "ratio": 0.7883,
+   "estimate": true
+  },
+  {
+   "H": 4,
+   "T": 131072,
+   "spec": "ph:6u:1:2:1:il",
+   "sota": "frost_k32",
+   "sota_us": 603.709,
+   "ratio": 0.8738,
+   "estimate": true
+  },
+  {
+   "H": 4,
+   "T": 65536,
+   "spec": "ph:6u:1:2:1:il",
+   "sota": "frost_k32",
+   "sota_us": 345.784,
+   "ratio": 0.8347,
+   "estimate": true
+  },
+  {
+   "H": 4,
+   "T": 32768,
+   "spec": "ph:6u:1:4:1:il",
+   "sota": "frost_k32",
+   "sota_us": 215.61,
+   "ratio": 0.7733,
+   "estimate": false
+  },
+  {
+   "H": 4,
+   "T": 16384,
+   "spec": "ph:8:1:2:1:il",
+   "sota": "frost_k32",
+   "sota_us": 146.525,
+   "ratio": 0.7578,
+   "estimate": true
+  },
+  {
+   "H": 4,
+   "T": 8192,
+   "spec": "ph:6u:1:2:1:il",
+   "sota": "frost_k32",
+   "sota_us": 112.05,
+   "ratio": 0.6231,
+   "estimate": false
+  },
+  {
+   "H": 4,
+   "T": 4096,
+   "spec": "cph:v1anf_x5mnq1_w2@6",
+   "sota": "frost",
+   "sota_us": 84.355,
+   "ratio": 0.6093,
+   "estimate": false
+  },
+  {
+   "H": 4,
+   "T": 2048,
+   "spec": "cph:v1anf_x5rnq1_w3@4",
+   "sota": "smallbh_fp32",
+   "sota_us": 57.726,
+   "ratio": 0.7117,
+   "estimate": false
+  },
+  {
+   "H": 2,
+   "T": 65536,
+   "spec": "ph:8:1:4:1:il",
+   "sota": "cake_cp",
+   "sota_us": 335.843,
+   "ratio": 0.6424,
+   "estimate": true
+  },
+  {
+   "H": 2,
+   "T": 32768,
+   "spec": "ph:8:1:2:1:il",
+   "sota": "frost_k32",
+   "sota_us": 207.006,
+   "ratio": 0.6248,
+   "estimate": false
+  },
+  {
+   "H": 2,
+   "T": 16384,
+   "spec": "ph:8:1:4:1:il",
+   "sota": "frost_k32",
+   "sota_us": 139.92,
+   "ratio": 0.6165,
+   "estimate": false
+  },
+  {
+   "H": 2,
+   "T": 8192,
+   "spec": "ph:8:0:2:0:ls",
+   "sota": "frost_k32",
+   "sota_us": 108.765,
+   "ratio": 0.6236,
+   "estimate": false
+  },
+  {
+   "H": 2,
+   "T": 4096,
+   "spec": "ph:4:0:2:0:il",
+   "sota": "frost",
+   "sota_us": 84.144,
+   "ratio": 0.6375,
+   "estimate": false
+  },
+  {
+   "H": 2,
+   "T": 2048,
+   "spec": "ph:4:0:2:0:il",
+   "sota": "smallbh_fp32",
+   "sota_us": 57.531,
+   "ratio": 0.7775,
+   "estimate": false
+  },
+  {
+   "H": 1,
+   "T": 131072,
+   "spec": "ph:16:1:3:0:il",
+   "sota": "cake_cp",
+   "sota_us": 434.24,
+   "ratio": 0.5864,
+   "estimate": false
+  },
+  {
+   "H": 1,
+   "T": 65536,
+   "spec": "ph:16:1:3:0:il",
+   "sota": "cake_cp",
+   "sota_us": 321.493,
+   "ratio": 0.4752,
+   "estimate": false
+  },
+  {
+   "H": 1,
+   "T": 32768,
+   "spec": "ph:16:1:3:0:il",
+   "sota": "frost_k32",
+   "sota_us": 203.0,
+   "ratio": 0.5069,
+   "estimate": false
+  },
+  {
+   "H": 1,
+   "T": 16384,
+   "spec": "ph:16:0:4:1:il",
+   "sota": "frost_k32",
+   "sota_us": 139.512,
+   "ratio": 0.6735,
+   "estimate": true
+  },
+  {
+   "H": 1,
+   "T": 8192,
+   "spec": "ph:8:0:3:0:il",
+   "sota": "frost_k32",
+   "sota_us": 108.677,
+   "ratio": 0.6049,
+   "estimate": false
+  },
+  {
+   "H": 1,
+   "T": 4096,
+   "spec": "ph:4:0:2:0:il",
+   "sota": "frost",
+   "sota_us": 84.035,
+   "ratio": 0.6358,
+   "estimate": false
+  },
+  {
+   "H": 1,
+   "T": 2048,
+   "spec": "ph:4:0:2:0:il",
+   "sota": "smallbh_fp32",
+   "sota_us": 57.507,
+   "ratio": 0.7536,
+   "estimate": false
+  }
+ ]
+}

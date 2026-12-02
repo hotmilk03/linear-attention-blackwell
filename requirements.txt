@@ -1,0 +1,6 @@
+# pinned: jit.cache_install checks these against a precompiled cache's manifest
+torch==2.9.1
+flashinfer-python==0.7.2.post1
+nvidia-cutlass-dsl==4.8.1
+apache-tvm-ffi==0.1.15.post1
+numpy
