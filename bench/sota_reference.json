@@ -1,0 +1,479 @@
+{
+ "note": "SOTA times per routed cell from the scoreboard (B200, B = 1, graph-timed call incl. state reset, median). same_box = measured in the same rental as the best SOTA and ours; other_box = arms measured only in another rental of the scoreboard. inst = backend cute-dsl-persistent, auto = FlashInfer's default backend.",
+ "cells": {
+  "H32:16384": {
+   "best": "tirx",
+   "best_us": 486.989,
+   "same_box": {
+    "frost": 575.234,
+    "tirx": 486.989,
+    "inst": 771.426,
+    "auto": 651.475
+   },
+   "other_box": {}
+  },
+  "H32:8192": {
+   "best": "tirx",
+   "best_us": 252.498,
+   "same_box": {
+    "frost": 318.154,
+    "tirx": 252.498,
+    "smallbh_fp32": 267.058,
+    "inst": 393.69,
+    "auto": 336.32
+   },
+   "other_box": {}
+  },
+  "H32:4096": {
+   "best": "tirx",
+   "best_us": 134.48,
+   "same_box": {
+    "frost": 188.48,
+    "tirx": 134.48,
+    "smallbh_fp32": 139.525,
+    "inst": 204.734,
+    "auto": 178.426
+   },
+   "other_box": {}
+  },
+  "H32:2048": {
+   "best": "tirx",
+   "best_us": 77.933,
+   "same_box": {
+    "frost": 120.882,
+    "tirx": 77.933,
+    "smallbh_fp32": 78.006,
+    "inst": 108.461,
+    "auto": 102.402
+   },
+   "other_box": {}
+  },
+  "H16:16384": {
+   "best": "frost",
+   "best_us": 307.214,
+   "same_box": {
+    "frost": 307.214,
+    "inst": 769.4,
+    "auto": 572.434
+   },
+   "other_box": {}
+  },
+  "H16:8192": {
+   "best": "frost",
+   "best_us": 192.029,
+   "same_box": {
+    "frost": 192.029,
+    "smallbh_fp32": 230.701,
+    "inst": 392.698,
+    "auto": 297.09
+   },
+   "other_box": {}
+  },
+  "H16:4096": {
+   "best": "smallbh_fp32",
+   "best_us": 123.051,
+   "same_box": {
+    "frost": 131.262,
+    "smallbh_fp32": 123.051,
+    "inst": 201.338,
+    "auto": 160.91
+   },
+   "other_box": {}
+  },
+  "H16:2048": {
+   "best": "smallbh_fp32",
+   "best_us": 66.117,
+   "same_box": {
+    "frost": 98.626,
+    "tirx": 73.928,
+    "smallbh_fp32": 66.117,
+    "inst": 107.306,
+    "auto": 86.203
+   },
+   "other_box": {}
+  },
+  "H4:4096": {
+   "best": "frost",
+   "best_us": 84.355,
+   "same_box": {
+    "frost_k32": 96.326,
+    "cake_cp_k32": 184.941,
+    "frost": 84.355,
+    "cake_cp": 184.57,
+    "smallbh_fp32": 106.768,
+    "auto": 139.434
+   },
+   "other_box": {}
+  },
+  "H4:2048": {
+   "best": "smallbh_fp32",
+   "best_us": 57.726,
+   "same_box": {
+    "frost_k32": 88.253,
+    "cake_cp_k32": 103.853,
+    "frost": 69.736,
+    "cake_cp": 103.326,
+    "smallbh_fp32": 57.726,
+    "auto": 78.056
+   },
+   "other_box": {}
+  },
+  "H4:16384": {
+   "best": "frost_k32",
+   "best_us": 146.525,
+   "same_box": {
+    "frost_k32": 146.525,
+    "cake_cp_k32": 195.427,
+    "frost": 181.669,
+    "cake_cp": 247.77,
+    "auto": 510.291
+   },
+   "other_box": {}
+  },
+  "H4:8192": {
+   "best": "frost_k32",
+   "best_us": 112.05,
+   "same_box": {
+    "frost_k32": 112.05,
+    "cake_cp_k32": 145.574,
+    "frost": 116.885,
+    "cake_cp": 224.067,
+    "smallbh_fp32": 203.603,
+    "auto": 260.341
+   },
+   "other_box": {}
+  },
+  "H8:16384": {
+   "best": "frost",
+   "best_us": 190.83,
+   "same_box": {
+    "frost_k32": 196.36,
+    "cake_cp_k32": 346.072,
+    "frost": 190.83,
+    "cake_cp": 268.014,
+    "inst": 767.914,
+    "auto": 529.701
+   },
+   "other_box": {}
+  },
+  "H8:8192": {
+   "best": "frost",
+   "best_us": 123.069,
+   "same_box": {
+    "frost_k32": 135.845,
+    "cake_cp_k32": 254.933,
+    "frost": 123.069,
+    "cake_cp": 232.818,
+    "smallbh_fp32": 212.189,
+    "inst": 387.931,
+    "auto": 276.686
+   },
+   "other_box": {}
+  },
+  "H8:4096": {
+   "best": "frost",
+   "best_us": 88.248,
+   "same_box": {
+    "frost_k32": 104.328,
+    "cake_cp_k32": 178.211,
+    "frost": 88.248,
+    "cake_cp": 178.357,
+    "smallbh_fp32": 111.432,
+    "inst": 200.965,
+    "auto": 143.618
+   },
+   "other_box": {}
+  },
+  "H8:2048": {
+   "best": "smallbh_fp32",
+   "best_us": 59.608,
+   "same_box": {
+    "frost_k32": 71.914,
+    "cake_cp_k32": 99.63,
+    "frost": 71.925,
+    "cake_cp": 99.504,
+    "tirx": 71.45,
+    "smallbh_fp32": 59.608,
+    "inst": 106.616,
+    "auto": 80.277
+   },
+   "other_box": {}
+  },
+  "H32:32768": {
+   "best": "tirx",
+   "best_us": 953.659,
+   "same_box": {
+    "frost": 1092.566,
+    "cake_cp": 1429.826,
+    "tirx": 953.659,
+    "smallbh_fp32": 1041.582,
+    "inst": 1526.995,
+    "auto": 1283.366
+   },
+   "other_box": {}
+  },
+  "H16:131072": {
+   "best": "frost",
+   "best_us": 1917.718,
+   "same_box": {
+    "frost_k32": 1918.731,
+    "cake_cp_k32": 3144.742,
+    "frost": 1917.718,
+    "cake_cp": 2634.522,
+    "inst": 6042.238,
+    "auto": 4439.139
+   },
+   "other_box": {}
+  },
+  "H16:65536": {
+   "best": "frost",
+   "best_us": 998.126,
+   "same_box": {
+    "frost_k32": 998.205,
+    "cake_cp_k32": 1730.226,
+    "frost": 998.126,
+    "cake_cp": 1365.704,
+    "inst": 3029.046,
+    "auto": 2229.162
+   },
+   "other_box": {}
+  },
+  "H16:32768": {
+   "best": "frost",
+   "best_us": 537.126,
+   "same_box": {
+    "frost_k32": 537.461,
+    "cake_cp_k32": 1023.792,
+    "frost": 537.126,
+    "cake_cp": 730.717,
+    "inst": 1522.07,
+    "auto": 1121.37
+   },
+   "other_box": {}
+  },
+  "H8:131072": {
+   "best": "frost_k32",
+   "best_us": 1003.976,
+   "same_box": {
+    "frost_k32": 1003.976,
+    "cake_cp_k32": 1590.357,
+    "frost": 1096.405,
+    "cake_cp": 1376.755,
+    "inst": 6042.856,
+    "auto": 4100.155
+   },
+   "other_box": {}
+  },
+  "H8:65536": {
+   "best": "frost_k32",
+   "best_us": 542.89,
+   "same_box": {
+    "frost_k32": 542.89,
+    "cake_cp_k32": 881.408,
+    "frost": 578.597,
+    "cake_cp": 738.589,
+    "inst": 3027.181,
+    "auto": 2060.722
+   },
+   "other_box": {}
+  },
+  "H8:32768": {
+   "best": "frost_k32",
+   "best_us": 311.706,
+   "same_box": {
+    "frost_k32": 311.706,
+    "cake_cp_k32": 525.082,
+    "frost": 320.912,
+    "cake_cp": 419.21,
+    "inst": 1521.211,
+    "auto": 1039.47
+   },
+   "other_box": {}
+  },
+  "H4:131072": {
+   "best": "frost_k32",
+   "best_us": 603.709,
+   "same_box": {
+    "frost": 1090.614,
+    "cake_cp": 743.757,
+    "auto": 3926.227,
+    "frost_k32": 603.709,
+    "cake_cp_k32": 819.96
+   },
+   "other_box": {}
+  },
+  "H4:65536": {
+   "best": "frost_k32",
+   "best_us": 345.784,
+   "same_box": {
+    "frost": 574.693,
+    "cake_cp": 434.651,
+    "auto": 1973.118,
+    "frost_k32": 345.784,
+    "cake_cp_k32": 464.179
+   },
+   "other_box": {}
+  },
+  "H4:32768": {
+   "best": "frost_k32",
+   "best_us": 215.61,
+   "same_box": {
+    "frost": 316.33,
+    "cake_cp": 286.155,
+    "auto": 995.789,
+    "frost_k32": 215.61,
+    "cake_cp_k32": 285.331
+   },
+   "other_box": {}
+  },
+  "H1:131072": {
+   "best": "cake_cp",
+   "best_us": 434.24,
+   "same_box": {
+    "frost": 1080.699,
+    "cake_cp": 434.24,
+    "frost_k32": 594.202,
+    "cake_cp_k32": 764.181
+   },
+   "other_box": {}
+  },
+  "H1:65536": {
+   "best": "cake_cp",
+   "best_us": 321.493,
+   "same_box": {
+    "frost": 561.002,
+    "cake_cp": 321.493,
+    "frost_k32": 330.405,
+    "cake_cp_k32": 431.357
+   },
+   "other_box": {}
+  },
+  "H1:32768": {
+   "best": "frost_k32",
+   "best_us": 203.0,
+   "same_box": {
+    "frost": 302.85,
+    "cake_cp": 260.061,
+    "frost_k32": 203.0,
+    "cake_cp_k32": 261.923
+   },
+   "other_box": {}
+  },
+  "H2:65536": {
+   "best": "cake_cp",
+   "best_us": 335.843,
+   "same_box": {
+    "frost": 574.603,
+    "cake_cp": 335.843,
+    "frost_k32": 342.4,
+    "cake_cp_k32": 442.264
+   },
+   "other_box": {}
+  },
+  "H2:32768": {
+   "best": "frost_k32",
+   "best_us": 207.006,
+   "same_box": {
+    "frost": 305.349,
+    "cake_cp": 272.445,
+    "frost_k32": 207.006,
+    "cake_cp_k32": 272.565
+   },
+   "other_box": {}
+  },
+  "H2:16384": {
+   "best": "frost_k32",
+   "best_us": 139.92,
+   "same_box": {
+    "frost": 178.395,
+    "cake_cp": 237.57,
+    "frost_k32": 139.92,
+    "cake_cp_k32": 178.341
+   },
+   "other_box": {}
+  },
+  "H2:8192": {
+   "best": "frost_k32",
+   "best_us": 108.765,
+   "same_box": {
+    "frost": 115.869,
+    "cake_cp": 220.749,
+    "smallbh_fp32": 199.837,
+    "frost_k32": 108.765,
+    "cake_cp_k32": 135.2
+   },
+   "other_box": {}
+  },
+  "H2:4096": {
+   "best": "frost",
+   "best_us": 84.144,
+   "same_box": {
+    "frost": 84.144,
+    "cake_cp": 184.277,
+    "smallbh_fp32": 104.613,
+    "frost_k32": 93.053,
+    "cake_cp_k32": 184.014
+   },
+   "other_box": {}
+  },
+  "H2:2048": {
+   "best": "smallbh_fp32",
+   "best_us": 57.531,
+   "same_box": {
+    "frost": 69.424,
+    "cake_cp": 104.189,
+    "smallbh_fp32": 57.531,
+    "frost_k32": 85.275,
+    "cake_cp_k32": 103.405
+   },
+   "other_box": {}
+  },
+  "H1:16384": {
+   "best": "frost_k32",
+   "best_us": 139.512,
+   "same_box": {
+    "frost": 177.709,
+    "cake_cp": 232.686,
+    "frost_k32": 139.512,
+    "cake_cp_k32": 174.242
+   },
+   "other_box": {}
+  },
+  "H1:8192": {
+   "best": "frost_k32",
+   "best_us": 108.677,
+   "same_box": {
+    "frost": 114.928,
+    "cake_cp": 219.346,
+    "smallbh_fp32": 195.093,
+    "frost_k32": 108.677,
+    "cake_cp_k32": 133.254
+   },
+   "other_box": {}
+  },
+  "H1:4096": {
+   "best": "frost",
+   "best_us": 84.035,
+   "same_box": {
+    "frost": 84.035,
+    "cake_cp": 183.064,
+    "smallbh_fp32": 102.834,
+    "frost_k32": 92.338,
+    "cake_cp_k32": 184.091
+   },
+   "other_box": {}
+  },
+  "H1:2048": {
+   "best": "smallbh_fp32",
+   "best_us": 57.507,
+   "same_box": {
+    "frost": 67.771,
+    "cake_cp": 102.574,
+    "smallbh_fp32": 57.507,
+    "frost_k32": 84.162,
+    "cake_cp_k32": 102.243
+   },
+   "other_box": {}
+  }
+ }
+}
