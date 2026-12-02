@@ -24,7 +24,7 @@ measurements; 12 are estimates composed from paired runs (`estimate` in `routes.
 
 **Every shape: `RESULTS.md`.** It has, per shape, ours, the best SOTA, the speed-up and every SOTA arm's time, in two parts:
 - B = 1, H 1–32 (12-02, current arms; reproducible here);
-- H 48–96, batches of sequences, h0 variants (11-22, earlier arm generation; not reproducible here yet).
+- H 48–96, batches of sequences, h0 variants (11-22, earlier arm generation; the arms run in the package and match the 11-22 code in the dry-mode gate, but the times were not re-measured).
 
 **Speed-up vs the best SOTA**
 
