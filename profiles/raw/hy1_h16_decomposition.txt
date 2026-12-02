@@ -1,0 +1,50 @@
+VERDICT: HY1 || 1x8192:16: replay/route 0.9217; d_untraced 7.5 ns/chunk = clock 9.3 + supply 0.0 + legs 2.0 + resid -3.8; shares {'clock': 1.241, 'supply': 0.0, 'legs': 0.266, 'resid': -0.506} || 1x8192:16: H_cosched SUPPLY+COSCHED (chain-internal floor refuted) || 1x8192:16: wake leg (W2, one extra stamp) replay 124.3 / hybrid 119.2 cyc -> REAL || 1x8192:16: replay period W1 980.6 cyc vs SLOG body/chunk 998.6 (stamp cost -18.0), P3 1013.1 || 1x16384:32: lzf5_w3 / lzf5h_rah_w4 0.98187 / 0.992 (MAD 0.00621), lz FP64 True -> ADOPT || 1x16384:16: replay/route 0.94834; d_untraced 7.5 ns/chunk = clock 9.2 + supply 0.0 + legs 2.3 + resid -4.0; shares {'clock': 1.234, 'supply': 0.0, 'legs': 0.308, 'resid': -0.536} || 1x16384:16: H_cosched MIXED
+### 1x8192:16
+  twins bitwise vs inner: C0T_lzf5dx_rahWTME_x5rnq1_w4: [True], C1_lzf5dx_rahWTME_x5rnq1_w4: [True], C2_lzf5dx_rahWTME_x5rnq1_w4: [True], C3_lzf5dx_rahWTME_x5rnq1_w4: [True], C0O_lzf5dx_rahWTME_x5rnq1_w4: [True], C0T_lzc5x_rp5n_ra: [], C1_lzc5x_rp5n_ra: [], C2_lzc5x_rp5n_ra: [], C3_lzc5x_rp5n_ra: []
+  T b2b us: k8 332.65, rahWTME_x5rnq1_w3 168.96, rahWTME_x5rnq1_w4 168.7, lzf5dx_rahWTME_x5rnq1_w4 153.65, C0T_lzf5dx_rahWTME_x5rnq1_w4 156.36, C1_lzf5dx_rahWTME_x5rnq1_w4 157.08, C2_lzf5dx_rahWTME_x5rnq1_w4 160.04, C3_lzf5dx_rahWTME_x5rnq1_w4 162.3, C0O_lzf5dx_rahWTME_x5rnq1_w4 155.19, rp5n_ra 159.13, lzc5x_rp5n_ra 143.51, lzc5_rp5n_ra 144.18, C0T_lzc5x_rp5n_ra 146.07, C1_lzc5x_rp5n_ra 148.12, C2_lzc5x_rp5n_ra 151.61, C3_lzc5x_rp5n_ra 152.63, ctrl 332.44
+  pair lzc5x_rp5n_ra / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 0.9217 (MAD 0.00304), gap 150: 0.92298 (MAD 0.00453)
+  pair lzc5_rp5n_ra / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 0.93124 (MAD 0.00259)
+  pair C0T_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.01337 (MAD 0.00155)
+  pair C1_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.01987 (MAD 0.00322)
+  pair C2_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.03974 (MAD 0.00011)
+  pair C3_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.05479 (MAD 0.00186)
+  pair C0O_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.00987 (MAD 0.00326)
+  pair C0T_lzc5x_rp5n_ra / lzc5x_rp5n_ra: gap 0: 1.01418 (MAD 0.00022)
+  pair C1_lzc5x_rp5n_ra / lzc5x_rp5n_ra: gap 0: 1.02837 (MAD 3e-05)
+  pair C2_lzc5x_rp5n_ra / lzc5x_rp5n_ra: gap 0: 1.05671 (MAD 3e-05)
+  pair C3_lzc5x_rp5n_ra / lzc5x_rp5n_ra: gap 0: 1.05674 (MAD 6e-05)
+  power lzc5x_rp5n_ra|lzf5dx_rahWTME_x5rnq1_w4: us x/ref 0.9405, dW -134.9, MHz 1965.0 vs 1965.0
+  SLOG C0T_lzf5dx_rahWTME_x5rnq1_w4: clk 1.7851, body_cyc 270614.5, warm0 9936.0, r0_land 12992.0, out_ev 13.7
+  CLG C1_lzf5dx_rahWTME_x5rnq1_w4: ctas 16, legs {'period': 977.9}, hw_late+ None (None)
+  CLG C2_lzf5dx_rahWTME_x5rnq1_w4: ctas 16, legs {'wake': 119.2, 'period': 1003.0}, hw_late+ None (None)
+  CLG C3_lzf5dx_rahWTME_x5rnq1_w4: ctas 16, legs {'wake': 121.3, 'image': 251.2, 'sig_u1': 186.8, 'u1_exec': 149.1, 'u2r': 111.3, 'm4a_is': 57.6, 'm4a_fin': 139.5, 'period': 1016.7, 'mma_free': 180.1, 'hw_late': -296.2}, hw_late+ 0.0 (0.0)
+  RLOG C0O_lzf5dx_rahWTME_x5rnq1_w4: {"records": 4016, "chains": 16, "chunks": 256, "acq": 116.0, "freew": 921.0, "issue": 554.0, "land": 1018.0, "cons": 1595.0, "acq_mean": 154.8, "freew_mean": 908.5, "land_mean": 994.9, "late_frac": 0.1, "period_cyc": 962.9, "period_ns": 532.8, "period_cyc_chains": [958.2, 961.6, 962.9, 963.0, 959.5, 967.7, 975.1, 973.3, 975.3, 970.8, 962.4, 958.8, 958.2, 962.8, 970.1, 960.4], "gt_res_ns": 32, "gt_
+  SLOG C0T_lzc5x_rp5n_ra: clk 1.8149, body_cyc 255643.5, warm0 138272.0, r0_land None, out_ev 12.22
+  CLG C1_lzc5x_rp5n_ra: ctas 16, legs {'period': 980.6}, hw_late+ None (None)
+  CLG C2_lzc5x_rp5n_ra: ctas 16, legs {'wake': 124.3, 'period': 1007.8}, hw_late+ None (None)
+  CLG C3_lzc5x_rp5n_ra: ctas 16, legs {'wake': 124.3, 'image': 241.4, 'sig_u1': 188.7, 'u1_exec': 155.0, 'u2r': 103.7, 'm4a_is': 50.3, 'm4a_fin': 149.8, 'period': 1013.1, 'mma_free': 107.3, 'hw_late': -373.6}, hw_late+ 0.0 (0.0)
+  DECOMP (ns / chunk): {"f_h": 1.7851, "f_r": 1.8149, "P3_h": 1016.7, "P3_r": 1013.1, "P1_h": 977.9, "P1_r": 980.6, "wake_W2_h": 119.2, "wake_W2_r": 124.3, "wake_P_h": 121.3, "wake_P_r": 124.3, "dT_us": 10.14, "dT_per_chunk_ns": 39.6, "slog_body_per_chunk_cyc_h": 1057.1, "slog_body_per_chunk_cyc_r": 998.6, "clock_ns": 9.3, "supply_ns": 0.0, "legs_ns": {"wake": -1.7, "image": 5.5, "sig_u1": -1.1, "u1_exec": -3.3, "u2r": 4.3, "m4a_is": 4.1, "m4a_fin": -5.8}, "legs_ex_supply_ns": 2.0, "hw_late_frac": [0.0, 0.0], "mma_free": [180.1, 107.3], "d_untraced_ns": 7.5, "resid_ns": -3.8, "shares": {"clock": 1.241, "supply": 0.0, "legs": 0.266, "resid": -0.506}, "rlog": {"period_cyc": 962.9, "acq": 116.0, "freew": 921.0, "issue": 554.0, "land": 1018.0, "cons": 1595.0, "late_frac": 0.1, "slack_ns": 5888.0, "vis_ns": null, "spun_frac": 0.7}}
+### 1x16384:32
+  twins bitwise vs inner: 
+  T b2b us: k8 783.92, rahWTME_x5rnq1_w3 409.39, lzk_rahWTME_x5rnq1_w3 404.63, lzf5_rahWTME_x5rnq1_w3 378.73, rah_x5rnq1_w4 428.65, lzf5h_rah_x5rnq1_w4 397.57, ctrl 732.82
+  pair lzf5_rahWTME_x5rnq1_w3 / lzf5h_rah_x5rnq1_w4: gap 0: 0.98187 (MAD 0.00621), gap 150: 0.992 (MAD 0.01682)
+  pair lzk_rahWTME_x5rnq1_w3 / rahWTME_x5rnq1_w3: gap 0: 0.99927 (MAD 0.00154)
+### 1x16384:16
+  twins bitwise vs inner: C0T_lzf5dx_rahWTME_x5rnq1_w4: [True], C1_lzf5dx_rahWTME_x5rnq1_w4: [True], C3_lzf5dx_rahWTME_x5rnq1_w4: [True], C0T_lzc5x_rp5n_ra: [], C1_lzc5x_rp5n_ra: [], C3_lzc5x_rp5n_ra: []
+  T b2b us: k8 653.26, rahWTME_x5rnq1_w3 344.53, rahWTME_x5rnq1_w4 349.85, lzf5dx_rahWTME_x5rnq1_w4 312.98, C0T_lzf5dx_rahWTME_x5rnq1_w4 329.67, C1_lzf5dx_rahWTME_x5rnq1_w4 329.46, C3_lzf5dx_rahWTME_x5rnq1_w4 326.61, rp5n_ra 319.74, lzc5x_rp5n_ra 304.28, C0T_lzc5x_rp5n_ra 288.31, C1_lzc5x_rp5n_ra 300.08, C3_lzc5x_rp5n_ra 318.32, ctrl 663.3
+  pair lzc5x_rp5n_ra / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 0.94834 (MAD 0.00233), gap 150: 0.94739 (MAD 0.00852)
+  pair C0T_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.02113 (MAD 0.00167)
+  pair C1_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.02299 (MAD 0.00101)
+  pair C3_lzf5dx_rahWTME_x5rnq1_w4 / lzf5dx_rahWTME_x5rnq1_w4: gap 0: 1.05664 (MAD 0.00177)
+  pair C0T_lzc5x_rp5n_ra / lzc5x_rp5n_ra: gap 0: 1.02137 (MAD 0.00095)
+  pair C1_lzc5x_rp5n_ra / lzc5x_rp5n_ra: gap 0: 1.03698 (MAD 0.00019)
+  pair C3_lzc5x_rp5n_ra / lzc5x_rp5n_ra: gap 0: 1.06679 (MAD 0.00098)
+  power lzc5x_rp5n_ra|lzf5dx_rahWTME_x5rnq1_w4: us x/ref 0.95725, dW -158.1, MHz 1965.0 vs 1965.0
+  SLOG C0T_lzf5dx_rahWTME_x5rnq1_w4: clk 1.7807, body_cyc 520386.0, warm0 9952.0, r0_land 13536.0, out_ev 15.87
+  CLG C1_lzf5dx_rahWTME_x5rnq1_w4: ctas 16, legs {'period': 978.4}, hw_late+ None (None)
+  CLG C3_lzf5dx_rahWTME_x5rnq1_w4: ctas 16, legs {'wake': 121.5, 'image': 251.2, 'sig_u1': 185.7, 'u1_exec': 149.1, 'u2r': 111.5, 'm4a_is': 57.7, 'm4a_fin': 139.6, 'period': 1016.2, 'mma_free': 180.3, 'hw_late': -296.4}, hw_late+ 0.0 (0.0)
+  SLOG C0T_lzc5x_rp5n_ra: clk 1.81, body_cyc 501920.0, warm0 273856.0, r0_land None, out_ev 12.22
+  CLG C1_lzc5x_rp5n_ra: ctas 16, legs {'period': 981.0}, hw_late+ None (None)
+  CLG C3_lzc5x_rp5n_ra: ctas 16, legs {'wake': 124.8, 'image': 241.1, 'sig_u1': 188.1, 'u1_exec': 154.8, 'u2r': 103.9, 'm4a_is': 50.4, 'm4a_fin': 149.3, 'period': 1012.3, 'mma_free': 107.2, 'hw_late': -373.4}, hw_late+ 0.0 (0.0)
+  DECOMP (ns / chunk): {"f_h": 1.7807, "f_r": 1.81, "P3_h": 1016.2, "P3_r": 1012.3, "P1_h": 978.4, "P1_r": 981.0, "wake_W2_h": null, "wake_W2_r": null, "wake_P_h": 121.5, "wake_P_r": 124.8, "dT_us": 8.7, "dT_per_chunk_ns": 17.0, "slog_body_per_chunk_cyc_h": 1016.4, "slog_body_per_chunk_cyc_r": 980.3, "clock_ns": 9.2, "supply_ns": 0.0, "legs_ns": {"wake": -1.9, "image": 5.7, "sig_u1": -1.3, "u1_exec": -3.2, "u2r": 4.3, "m4a_is": 4.1, "m4a_fin": -5.4}, "legs_ex_supply_ns": 2.3, "hw_late_frac": [0.0, 0.0], "mma_free": [180.3, 107.2], "d_untraced_ns": 7.5, "resid_ns": -4.0, "shares": {"clock": 1.234, "supply": 0.0, "legs": 0.308, "resid": -0.536}}
+VERDICT: HY1 || 1x8192:16: replay/route 0.9217; d_untraced 7.5 ns/chunk = clock 9.3 + supply 0.0 + legs 2.0 + resid -3.8; shares {'clock': 1.241, 'supply': 0.0, 'legs': 0.266, 'resid': -0.506} || 1x8192:16: H_cosched SUPPLY+COSCHED (chain-internal floor refuted) || 1x8192:16: wake leg (W2, one extra stamp) replay 124.3 / hybrid 119.2 cyc -> REAL || 1x8192:16: replay period W1 980.6 cyc vs SLOG body/chunk 998.6 (stamp cost -18.0), P3 1013.1 || 1x16384:32: lzf5_w3 / lzf5h_rah_w4 0.98187 / 0.992 (MAD 0.00621), lz FP64 True -> ADOPT || 1x16384:16: replay/route 0.94834; d_untraced 7.5 ns/chunk = clock 9.2 + supply 0.0 + legs 2.3 + resid -4.0; shares {'clock': 1.234, 'supply': 0.0, 'legs': 0.308, 'resid': -0.536} || 1x16384:16: H_cosched MIXED

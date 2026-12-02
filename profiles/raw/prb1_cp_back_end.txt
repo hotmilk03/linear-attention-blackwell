@@ -1,0 +1,20 @@
+VERDICT: PRB1 || LEVERS: FIXED-COST(8K 11.7us) > FIXED-COST(4K 6.2us) > WAIT-BOUND(8K 4.8us) > WAIT-BOUND(4K 3.1us) / HIGH-M-PASS(4K,8K) / SHORT-PIECE-PASS-NO / FRAME-ON-STAYS-4K / FRAME-ON-STAYS-8K
+validity: errors none; cache misses none; k8 routes none; traced != untraced none
+trace H8 8192 N4 (P 296, compose CTAs 64, tiles 776; full 94.462 traced +2.03): span 26.624, cta_us 26.475, skew 0.032, chain 0.0, pre 1.794, fill 3.542, waits 4.791, staging 6.408, compute 9.554, drain 0.066, tiles 4, compose_tail -8.032, median_cta_end 21.76, ghz 1.844, gt_tick_ns 288, crit_compose_reps 0, reps 9
+trace H8 4096 N3 (P 296, compose CTAs 64, tiles 336; full 61.874 traced +2.15): span 15.072, cta_us 14.622, skew 0.16, chain 0.0, pre 1.412, fill 2.877, waits 3.055, staging 1.923, compute 5.059, drain 0.079, tiles 2, compose_tail -2.848, median_cta_end 11.776, ghz 1.872, gt_tick_ns 256, crit_compose_reps 0, reps 9
+
+M sweep T4096 H8 N3 M40: pass lz 45.187 CP-H 50.288 (d -5.10) | full lz-il 61.816 CP-H 69.661
+M sweep T4096 H8 N4 M56: pass lz 41.488 CP-H 41.29 (d +0.20) | full lz-il 65.197 CP-H 63.672
+M sweep T4096 H8 N5 M72: pass lz 43.032 CP-H 39.093 (d +3.94) | full lz-il 69.552 CP-H 60.309
+M sweep T4096 H8 N6 M88: pass lz 52.01 CP-H 39.384 (d +12.63) | full lz-il 85.178 CP-H 63.235
+M sweep T4096 H16 N2 M48: pass lz 61.758 CP-H 71.437 (d -9.68) | full lz-il 82.064 CP-H 91.654
+M sweep T4096 H16 N3 M80: pass lz 73.8 CP-H 62.232 (d +11.57) | full lz-il 97.522 CP-H 88.141
+M sweep T8192 H8 N3 M40: pass lz 69.771 CP-H 88.334 (d -18.56) | full lz-il 96.867 CP-H 113.387
+M sweep T8192 H8 N4 M56: pass lz 64.382 CP-H 71.909 (d -7.53) | full lz-il 94.245 CP-H 102.485
+M sweep T8192 H8 N5 M72: pass lz 72.23 CP-H 64.091 (d +8.14) | full lz-il 105.272 CP-H 94.525
+M sweep T8192 H8 N6 M88: pass lz 84.56 CP-H 67.802 (d +16.76) | full lz-il 125.518 CP-H 99.928
+FP64 frame-off T4096 N4: {'o_med': 1.001, 'o_max': 1.031, 's_med': 1.019, 's_max': 1.0} x k8
+FP64 frame-off T4096 N5: {'o_med': 1.003, 'o_max': 1.036, 's_med': 1.022, 's_max': 1.0} x k8
+
+frame-off H8 4096: pass {3: 43.278, 4: 39.525, 5: 41.52} full {3: 62.893, 4: 63.963, 5: 67.992} | frame-on pass [45.187, 41.488, 43.032] full {3: 61.816, 4: 65.197, 5: 69.552} | CP-H N5 pass 39.093 full 60.309
+frame-off H8 8192: pass {3: 70.107, 4: 64.174, 5: 71.827} full {3: 96.235, 4: 93.874, 5: 104.402} | frame-on pass [69.771, 64.382, 72.23] full {3: 96.867, 4: 94.245, 5: 105.272} | CP-H N5 pass 64.091 full 94.525

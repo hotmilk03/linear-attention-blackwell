@@ -1,0 +1,10 @@
+op,tau_cyc_lo,tau_cyc_hi,note
+STS.128,20.7,20.7,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+LDS.128,16,18,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+LDSM,13.1,13.1,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+dependent LDS,12,12,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+named barrier,10.5,10.5,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+MUFU,3.7,5.2,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+SHFL,2.3,3.8,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+FFMA,1.2,1.9,"added-op price at k = 5 co-run prep instances, 1x8K H32 (prc1)"
+dumper service,0.38,0.38,per cycle of dumper work

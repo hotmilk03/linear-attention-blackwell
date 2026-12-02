@@ -1,0 +1,194 @@
+ABL REPORT: 7 rows; smi samples 2978 (shift +0 h); aborts 0
+
+## 1x8192:32 (tirx_1; SOTA tirx1 same-box 252.8 us, F47 277.53; adopted rah_x5rnq1_w3; drift ctrl/stk +2.02 %)
+| st | step | arm | T us | CI | Δ prev | Δ base | x SOTA | tie | O med / O max / S med / S max vs k8 | GHz | W | Δ cyc | Δ clock | gates |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| 1 | baseline: stock-chain hybrid, f = 1 (TIRx's split) | s5m_w3 | 254.5 | 0.3 % |  |  | 1.007 |  | 1.064 / 1.080 / 1.122 / 1.085 | 1.947 | 689 |  |  | ok |
+| 3 | k5g (GPERM / PROBE / ROT / RESTC / BREG) | g5m_w3 | 256.4 | 4.3 % | +0.8 % | +0.8 % | 1.014 | TIE | 1.064 / 1.080 / 1.122 / 1.085 | 1.952 | 683 | +1.0 % | +0.3 % | ok |
+| 3 | + SA / BF (diet minus DK) = k5g_sb | d5m_w3 | 252.7 | 1.6 % | -1.4 % | -0.7 % | 1.000 | TIE | 1.064 / 1.079 / 1.124 / 1.087 | 1.942 | 692 | -1.9 % | -0.5 % | ok |
+| 3 | + DK + A2 / C2 / A1 = k6 | e5m_w3 | 227.4 | 4.5 % | -10.0 % | -10.6 % | 0.900 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.942 | 719 | -10.0 % | +0.0 % | ok |
+| 3 | + waits (VT / VI2 / QW / TW / RU) = k8 (GPF off at r5) | x5mn_w3 | 205.4 | 0.8 % | -9.7 % | -19.3 % | 0.813 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.952 | 737 | -9.2 % | +0.5 % | ok |
+| 3 | + MR (merged fence, ring knob) | x5rn_w3 | 210.1 | 5.0 % | +2.3 % | -17.4 % | 0.831 | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.942 | 763 | +1.8 % | -0.5 % | ok |
+| 4 | + WS1 | x5rnq1_w3 | 198.2 | 5.1 % | -5.7 % | -22.1 % | 0.784 | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.937 | 783 | -5.9 % | -0.3 % | ok |
+| 4 | + RA (servers make u, w) = adopted | rah_x5rnq1_w3 | 183.3 | 5.9 % | -7.5 % | -27.9 % | 0.725 | TIE | 1.004 / 1.004 / 1.011 / 0.986 | 1.937 | 810 | -7.5 % | +0.0 % | ok |
+| 4 | + WTM + E (start-up / VFULL wait) | rahWTME_x5rnq1_w3 | 175.2 | 1.6 % | -4.5 % | -31.2 % | 0.693 | TIE | 1.004 / 1.004 / 1.011 / 0.986 | 1.942 | 829 | -4.2 % | +0.3 % | ok |
+
+X3 f curve, stock base: f 0.0 stk 392.2 | f 0.2 s1m_w2 363.4 | f 0.4 s2m_w2 335.9 | f 0.6 s3m_w2 307.4 | f 0.8 s4m_w2 279.4 | f 1.0 s5m_w3 254.5
+
+X3 f curve, k8 base: f 0.0 k8 332.5 | f 0.2 x1m_w2 309.7 | f 0.4 x2m_w2 273.6 | f 0.6 x3m_w2 249.8 | f 0.8 x4m_w2 225.0 | f 1.0 x5mn_w3 205.4
+fused ladder (f = 0): stk 392.2 | k5g 363.9 | k5g_sb 371.7 | k5g_dsb 362.4 | k6 334.9 | k8 332.5
+
+1-1 decomposition (TIRx vs our baseline):
+  TIRx hpc 2                                                             tirx2                     334.1 us  x SOTA 1.322  ok
+  TIRx K1 front alone                                                    tirx1k1                   101.8 us  x SOTA 0.403  FAIL proxy_graph_valid_pre,proxy_graph_valid_post
+  TIRx K2 chain alone (RA algebra, T1 V in chain)                        tirx1k2                   239.9 us  x SOTA 0.949  FAIL proxy_graph_valid_pre,proxy_graph_valid_post
+  two kernels + DRAM records (SEP) on OUR k8 chain                       sep5n                     217.1 us  x SOTA 0.859  ok
+  our k8 chain alone (REPLAY, prep free)                                 rp5n                      190.1 us  x SOTA 0.752  ok
+  our RA chain alone (REPLAY on u, w)                                    rp5n_ra                   163.0 us  x SOTA 0.645  ok
+
+leave-one-out (Δ vs the adopted / final kernel; + = the technique helps by that much):
+  RA       rah_x5rnq1_w3          -> x5rnq1_w3                 198.2 us  Δ +8.1 %  
+  WTM+E    rahWTME_x5rnq1_w3      -> rah_x5rnq1_w3             183.3 us  Δ +4.7 %  
+  WS1      rah_x5rnq1_w3          -> None                            us  Δ   n/a: RAH asserts a WS r5 v2 base (arms51.knobs): WS cannot be removed alone; see x5rnq1_w3 -> x5rn_w3 in stage 4
+  tuning   rah_x5rnq1_w3          -> None                            us  Δ   n/a: RA asserts k8's chain paths (A1 + VI2 + C2 + RU; offline build of rah_s5rq1_w3 refused): tuning cannot be removed alone; the tuning share is stage 3 (s5m_w3 -> x5mn_w3)
+
+## 1x8192:16 (frost_nocp; SOTA frost same-box 194.4 us, F47 192.895; adopted rahWTME_x5rnq1_w3; drift ctrl/stk +0.13 %)
+| st | step | arm | T us | CI | Δ prev | Δ base | x SOTA | tie | O med / O max / S med / S max vs k8 | GHz | W | Δ cyc | Δ clock | gates |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| 1 | baseline: stock fused persistent (f = 0) | stk | 390.8 | 0.0 % |  |  | 2.010 |  | 1.063 / 1.087 / 1.100 / 1.123 | 1.932 | 452 |  |  | ok |
+| 2 | f 0 -> 1 (stock-chain hybrid) | s5m_w3 | 244.6 | 0.1 % | -37.4 % | -37.4 % | 1.258 |  | 1.063 / 1.087 / 1.100 / 1.123 | 1.947 | 596 | -36.9 % | +0.8 % | ok |
+| 3 | k5g (GPERM / PROBE / ROT / RESTC / BREG) | g5m_w3 | 243.0 | 0.1 % | -0.7 % | -37.8 % | 1.250 |  | 1.063 / 1.087 / 1.100 / 1.123 | 1.932 | 628 | -1.4 % | -0.7 % | ok |
+| 3 | + SA / BF (diet minus DK) = k5g_sb | d5m_w3 | 243.6 | 0.0 % | +0.3 % | -37.7 % | 1.253 |  | 1.064 / 1.087 / 1.099 / 1.117 | 1.932 | 607 | +0.3 % | +0.0 % | ok |
+| 3 | + DK + A2 / C2 / A1 = k6 | e5m_w3 | 224.8 | 0.2 % | -7.7 % | -42.5 % | 1.156 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.937 | 535 | -7.5 % | +0.3 % | ok |
+| 3 | + waits (VT / VI2 / QW / TW / RU) = k8 (GPF off at r5) | x5mn_w3 | 199.9 | 0.1 % | -11.1 % | -48.9 % | 1.028 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.947 | 514 | -10.6 % | +0.5 % | ok |
+| 3 | + MR | x5rn_w3 | 201.4 | 0.1 % | +0.8 % | -48.5 % | 1.036 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.942 | 525 | +0.5 % | -0.2 % | ok |
+| 4 | + WS1 | x5rnq1_w3 | 195.4 | 0.1 % | -3.0 % | -50.0 % | 1.005 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.937 | 536 | -3.2 % | -0.3 % | ok |
+| 4 | + RA | rah_x5rnq1_w3 | 174.6 | 0.1 % | -10.6 % | -55.3 % | 0.898 |  | 1.002 / 1.005 / 1.000 / 1.003 | 1.947 | 547 | -10.2 % | +0.5 % | ok |
+| 4 | + WTM + E = adopted | rahWTME_x5rnq1_w3 | 168.6 | 0.1 % | -3.5 % | -56.9 % | 0.867 |  | 1.002 / 1.005 / 1.000 / 1.003 | 1.942 | 564 | -3.7 % | -0.2 % | ok |
+fused ladder (f = 0): stk 390.8 | k5g 362.6 | k5g_sb 359.5 | k5g_dsb 358.6 | k6 333.8 | k8 331.5
+
+reference (closest to their method; time only, not a stage):
+  FROST + our bit-exact beta fix (FROST's pipeline, S0)                  frost_s0                  190.0 us  x SOTA 0.977  ok
+
+leave-one-out (Δ vs the adopted / final kernel; + = the technique helps by that much):
+  WTM+E    rahWTME_x5rnq1_w3      -> rah_x5rnq1_w3             174.6 us  Δ +3.6 %  
+  RA       rahWTME_x5rnq1_w3      -> x5rnq1_w3                 195.4 us  Δ +15.9 %  note: rahWTME requires RAH: RA off also removes WTM + E
+  WS1      rahWTME_x5rnq1_w3      -> None                            us  Δ   n/a: RAH asserts a WS r5 v2 base: WS cannot be removed alone
+  tuning   rahWTME_x5rnq1_w3      -> None                            us  Δ   n/a: RA asserts k8's chain paths (rah_s5rq1_w3 refused offline): tuning cannot be removed alone
+
+## 1x8192:8 (frost; SOTA frost same-box 123.2 us, F47 124.21; adopted v1anf_x4mq1_w2@4; drift ctrl/stk +0.05 %)
+| st | step | arm | T us | CI | Δ prev | Δ base | x SOTA | tie | O med / O max / S med / S max vs k8 | GHz | W | Δ cyc | Δ clock | gates |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| 1 | baseline: stock fused persistent (f = 0) | stk | 387.8 | 0.0 % |  |  | 3.147 |  | 1.066 / 1.087 / 1.059 / 1.008 | 1.952 | 300 |  |  | ok |
+| 2 | f 0 -> 0.8 (stock chain, r4: the CP-H hybrid's f) | s4m_w2 | 268.7 | 0.1 % | -30.7 % | -30.7 % | 2.180 |  | 1.066 / 1.087 / 1.059 / 1.008 | 1.942 | 483 | -31.1 % | -0.5 % | ok |
+| 3 | k5g | g4m_w2 | 264.9 | 0.1 % | -1.4 % | -31.7 % | 2.149 |  | 1.066 / 1.087 / 1.059 / 1.008 | 1.937 | 491 | -1.7 % | -0.3 % | ok |
+| 3 | + SA / BF = k5g_sb | d4m_w2 | 264.3 | 0.0 % | -0.2 % | -31.9 % | 2.145 |  | 1.066 / 1.087 / 1.053 / 1.013 | 1.947 | 433 | +0.3 % | +0.5 % | ok |
+| 3 | + DK + A2 / C2 / A1 = k6 | e4m_w2 | 238.4 | 0.1 % | -9.8 % | -38.5 % | 1.934 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.942 | 358 | -10.0 % | -0.2 % | ok |
+| 3 | + waits + GPF = k8 | x4m_w2 | 215.2 | 0.1 % | -9.7 % | -44.5 % | 1.747 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.947 | 350 | -9.5 % | +0.2 % | ok |
+| 4 | + WS1 | x4mq1_w2 | 213.3 | 0.1 % | -0.9 % | -45.0 % | 1.731 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.942 | 355 | -1.1 % | -0.2 % | ok |
+| 5 | CP-H v0 (FOLD: 2N - 1 head blocks, CP v2 compose + folded correction), N 4 | cph_x4mq1_w2@4 | 109.1 | 0.3 % | -48.8 % | -71.9 % | 0.885 |  | 1.001 / 1.014 / 1.000 / 1.000 | 1.908 | 386 | -49.7 % | -1.8 % | ok |
+| 5 | CP-H v1a (CPMAP + O16 + compose fused into the correction), N 4 | v1a_x4mq1_w2@4 | 102.8 | 0.2 % | -5.8 % | -73.5 % | 0.834 |  | 1.002 / 0.999 / 1.000 / 1.000 | 1.947 | 485 | -3.9 % | +2.0 % | ok |
+| 5 | v1anf (separate compose launch) = adopted | v1anf_x4mq1_w2@4 | 101.3 | 0.1 % | -1.4 % | -73.9 % | 0.822 |  | 1.002 / 0.999 / 1.000 / 1.000 | 1.922 | 586 | -2.6 % | -1.2 % | ok |
+| 5 | + DEDUP (one record feeds main + transfer) v1d, N 4 | v1d_x4mq1_w2@4 | 102.8 | 0.2 % | +1.5 % | -73.5 % | 0.834 |  | 1.002 / 0.999 / 1.000 / 1.000 | 1.947 | 665 | +2.8 % | +1.3 % | ok |
+
+X3 f curve, stock base: f 0.0 stk 387.8 | f 0.2 s1m_w2 342.7 | f 0.4 s2m_w2 316.4 | f 0.6 s3m_w2 293.4 | f 0.8 s4m_w2 268.7 | f 1.0 s5m_w2 241.6
+
+X3 f curve, k8 base: f 0.0 k8 334.3 | f 0.2 x1m_w2 300.4 | f 0.4 x2m_w2 268.4 | f 0.6 x3m_w2 239.9 | f 0.8 x4m_w2 215.2 | f 1.0 x5mn_w2 196.6
+fused ladder (f = 0): stk 387.8 | k5g 360.5 | k5g_sb 357.8 | k5g_dsb 356.8 | k6 335.0 | k8 334.3
+
+CP pieces N:
+  N 2 (v1anf, hybrid by chain count: x5rnq1_w3)                          v1anf_x5rnq1_w3@2         132.0 us  x SOTA 1.071  ok
+  N 3                                                                    v1anf_x5rnq1_w3@3         107.9 us  x SOTA 0.875  ok
+  N 4 (adopted)                                                          v1anf_x4mq1_w2@4          101.3 us  x SOTA 0.822  ok
+
+reference (closest to their method; time only, not a stage):
+  FROST + our bit-exact beta fix (FROST's pipeline, S0)                  frost_s0                  123.4 us  x SOTA 1.002  ok
+
+leave-one-out (Δ vs the adopted / final kernel; + = the technique helps by that much):
+  CP       v1anf_x4mq1_w2@4       -> x4mq1_w2                  213.3 us  Δ +110.5 %  
+  WS1      v1anf_x4mq1_w2@4       -> v1anf_x4m_w2@4            102.9 us  Δ +1.5 %  
+  tuning   v1anf_x4mq1_w2@4       -> v1anf_s4mq1_w2@4          113.3 us  Δ +11.8 %  
+CP phases cph_x4mq1_w2@4: {"pass_us": 80.7, "compose_us": 14.37, "correct_us": 24.54, "mode": "graph (one stream)"}
+CP phases v1a_x4mq1_w2@4: {"pass_us": 74.56, "fused_us": 34.82, "mode": "graph (one stream)"}
+CP phases v1anf_x4mq1_w2@4: {"pass_us": 74.56, "compose_us": 12.29, "correct_us": 22.53, "mode": "graph (one stream)"}
+CP phases v1d_x4mq1_w2@4: {"pass_us": 76.42, "fused_us": 34.82, "mode": "graph (one stream)"}
+
+## 1x8192:96 (tirx_f; SOTA tirx2 same-box 437.8 us, F47 432.94; adopted x2mq1_w2; drift ctrl/stk +2.29 %)
+| st | step | arm | T us | CI | Δ prev | Δ base | x SOTA | tie | O med / O max / S med / S max vs k8 | GHz | W | Δ cyc | Δ clock | gates |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| 1 | baseline: stock-chain hybrid, f = 1 (all prep on idle-SM servers; TIRx's split) | s5m_w2 | 803.6 | 4.6 % |  |  | 1.835 |  | 1.064 / 1.081 / 1.100 / 1.044 | 1.961 | 943 |  |  | ok |
+| 2 | f 1 -> 0.4 (stock chain) | s2m_w2 | 432.6 | 3.8 % | -46.2 % | -46.2 % | 0.988 |  | 1.064 / 1.081 / 1.100 / 1.044 | 1.815 | 907 | -50.2 % | -7.5 % | ok |
+| 3 | k5g | g2m_w2 | 429.6 | 5.4 % | -0.7 % | -46.5 % | 0.981 | TIE | 1.064 / 1.081 / 1.100 / 1.044 | 1.747 | 911 | -4.4 % | -3.8 % | ok |
+| 3 | + SA / BF = k5g_sb | d2m_w2 | 418.6 | 4.4 % | -2.6 % | -47.9 % | 0.956 | TIE | 1.064 / 1.080 / 1.100 / 1.042 | 1.757 | 949 | -2.0 % | +0.6 % | ok |
+| 3 | + DK + A2 / C2 / A1 = k6 | e2m_w2 | 386.7 | 3.6 % | -7.6 % | -51.9 % | 0.883 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.654 | 994 | -13.0 % | -5.8 % | ok |
+| 3 | + waits + GPF = k8 | x2m_w2 | 381.4 | 2.4 % | -1.4 % | -52.5 % | 0.871 | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.654 | 992 | -1.4 % | +0.0 % | ok |
+| 4 | + WS1 = adopted | x2mq1_w2 | 370.6 | 1.8 % | -2.8 % | -53.9 % | 0.846 | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.659 | 990 | -2.5 % | +0.3 % | ok |
+
+X3 f curve, stock base: f 0.0 stk 518.5 | f 0.2 s1m_w2 469.7 | f 0.4 s2m_w2 432.6 | f 0.6 s3m_w2 523.0 | f 0.8 s4m_w2 678.6 | f 1.0 s5m_w2 803.6
+
+X3 f curve, k8 base: f 0.0 k8 435.9 | f 0.2 x1m_w2 411.1 | f 0.4 x2m_w2 381.4 | f 0.6 x3m_w2 501.5 | f 0.8 x4m_w2 630.1 | f 1.0 x5mn_w2 787.3
+fused ladder (f = 0): stk 518.5 | k5g 471.0 | k5g_sb 475.0 | k5g_dsb 471.8 | k6 444.6 | k8 435.9
+
+1-1 decomposition (TIRx vs our baseline):
+  TIRx hpc 1 (one head per chain CTA)                                    tirx1                     734.1 us  x SOTA 1.677  ok
+  TIRx K1 front alone (hpc 1)                                            tirx1k1                   620.6 us  x SOTA 1.418  FAIL proxy_graph_valid_pre,proxy_graph_valid_post
+  TIRx K2 chain alone (hpc 1)                                            tirx1k2                   325.3 us  x SOTA 0.743  FAIL proxy_graph_valid_pre,proxy_graph_valid_post
+  two kernels + DRAM records (SEP) on OUR k8 chain, f = 1                sep5n                     807.1 us  x SOTA 1.844  ok
+  one-launch L2 ring, k8 chain, f = 1                                    x5mn_w2                   787.3 us  x SOTA 1.798  ok
+
+leave-one-out (Δ vs the adopted / final kernel; + = the technique helps by that much):
+  WS1      x2mq1_w2               -> x2m_w2                    381.4 us  Δ +2.9 %  
+  tuning   x2mq1_w2               -> s2mq1_w2                  433.3 us  Δ +16.9 %  
+
+## 1x32768:8 (cake_pad; SOTA - same-box  us, F47 -; adopted x4mq1_w2; drift ctrl/stk +0.01 %)
+| st | step | arm | T us | CI | Δ prev | Δ base | x SOTA | tie | O med / O max / S med / S max vs k8 | GHz | W | Δ cyc | Δ clock | gates |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| 1 | baseline: stock fused persistent, H4 padded to H8 (f = 0) | stk | 1520.1 | 0.0 % |  |  |  |  | 1.066 / 1.087 / 1.092 / 1.079 | 1.952 | 394 |  |  | ok |
+| 2 | f 0 -> 0.8 (stock chain, r4) | s4m_w2 | 1029.4 | 0.0 % | -32.3 % | -32.3 % |  |  | 1.066 / 1.087 / 1.092 / 1.079 | 1.956 | 336 | -32.1 % | +0.3 % | ok |
+| 3 | k5g | g4m_w2 | 1009.0 | 0.0 % | -2.0 % | -33.6 % |  |  | 1.066 / 1.087 / 1.092 / 1.079 | 1.956 | 353 | -2.0 % | +0.0 % | ok |
+| 3 | + SA / BF = k5g_sb | d4m_w2 | 1007.1 | 0.0 % | -0.2 % | -33.7 % |  |  | 1.067 / 1.087 / 1.090 / 1.086 | 1.956 | 371 | -0.2 % | +0.0 % | ok |
+| 3 | + DK + A2 / C2 / A1 = k6 | e4m_w2 | 902.3 | 0.0 % | -10.4 % | -40.6 % |  |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.956 | 387 | -10.4 % | +0.0 % | ok |
+| 3 | + waits + GPF = k8 | x4m_w2 | 813.2 | 0.0 % | -9.9 % | -46.5 % |  |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.956 | 397 | -9.9 % | +0.0 % | ok |
+| 4 | + WS1 (the hybrid CP-H v1anf@8 runs) | x4mq1_w2 | 815.2 | 0.9 % | +0.2 % | -46.4 % |  | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.952 | 404 | -0.0 % | -0.3 % | ok |
+fused ladder (f = 0): stk 1520.1 | k5g 1412.5 | k5g_sb 1399.0 | k5g_dsb 1396.2 | k6 1297.3 | k8 1291.4
+
+## 1x32768:4 (cake; SOTA cake_cp same-box 288.0 us, F47 288.05; adopted ours_cp; drift ctrl/frost +0.03 %)
+| st | step | arm | T us | CI | Δ prev | Δ base | x SOTA | tie | O med / O max / S med / S max vs k8 | GHz | W | Δ cyc | Δ clock | gates |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| 4 | padding check: x4mq1_w2 on the real H4 row padded to 8 (== the padded row's stage 4) | pad_x4mq1_w2 | 817.6 | 0.1 % |  |  | 2.839 |  | 1.000 / 1.000 / 1.000 / 1.000 | 1.956 | 586 |  |  | ok |
+| 5 | CP-H v1a HF (2H kernel heads), N 4 (fused compose) | v1a_x5rnq1_w3@4 | 260.1 | 0.1 % | -68.2 % | -68.2 % | 0.903 |  | 1.002 / 1.002 / 1.000 / 1.000 | 1.947 | 554 | -68.3 % | -0.5 % | ok |
+| 5 | CP-H v1anf HF, N 6 | v1anf_x5mnq1_w2@6 | 201.8 | 0.1 % | -22.4 % | -75.3 % | 0.701 |  | 1.003 / 1.002 / 1.000 / 1.000 | 1.917 | 560 | -23.6 % | -1.5 % | ok |
+| 5 | CP-H v1anf HF, N 8 | v1anf_x4mq1_w2@8 | 187.2 | 1.1 % | -7.3 % | -77.1 % | 0.650 |  | 1.003 / 1.002 / 1.000 / 1.000 | 1.913 | 623 | -7.5 % | -0.3 % | ok |
+
+CP pieces N:
+  N 4                                                                    v1anf_x5rnq1_w3@4         259.5 us  x SOTA 0.901  ok
+  N 6                                                                    v1anf_x5mnq1_w2@6         201.8 us  x SOTA 0.701  ok
+  N 8                                                                    v1anf_x4mq1_w2@8          187.2 us  x SOTA 0.650  ok
+
+reference (closest to their method; time only, not a stage):
+  our CP v2 (main + transfer + compose + correction GEMM; CAKE's affine structure; F35-adopted) -- JIT DS K2 ours_cp                   225.0 us  x SOTA 0.781  ok
+
+leave-one-out (Δ vs the adopted / final kernel; + = the technique helps by that much):
+  CP       v1anf_x4mq1_w2@8       -> pad_x4mq1_w2              817.6 us  Δ +336.8 %  
+  WS1      v1anf_x4mq1_w2@8       -> v1anf_x4m_w2@8            192.3 us  Δ +2.7 %  
+  tuning   v1anf_x4mq1_w2@8       -> v1anf_s4mq1_w2@8          215.8 us  Δ +15.3 %  
+CP phases pad_x4mq1_w2: {"pass_us": 818.02, "mode": "graph (one stream)"}
+CP phases v1a_x5rnq1_w3@4: {"pass_us": 211.78, "fused_us": 53.25, "mode": "graph (one stream)"}
+CP phases v1anf_x5mnq1_w2@6: {"pass_us": 154.43, "compose_us": 16.38, "correct_us": 42.98, "mode": "graph (one stream)"}
+CP phases v1anf_x4mq1_w2@8: {"pass_us": 133.98, "compose_us": 18.4, "correct_us": 43.01, "mode": "graph (one stream)"}
+
+## 1x32768:96 (persistent; SOTA inst same-box 2045.5 us, F47 2059.21; adopted x2mq1_w2; drift ctrl/stk +2.41 %)
+| st | step | arm | T us | CI | Δ prev | Δ base | x SOTA | tie | O med / O max / S med / S max vs k8 | GHz | W | Δ cyc | Δ clock | gates |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| 1 | baseline: stock fused persistent (f = 0) = inst bitwise | stk | 2053.3 | 8.4 % |  |  | 1.004 |  | 1.063 / 1.077 / 1.084 / 1.000 | 1.952 | 933 |  |  | ok |
+| 2 | f 0 -> 0.4 (stock chain, r2 hybrid) | s2m_w2 | 1693.7 | 4.2 % | -17.5 % | -17.5 % | 0.828 |  | 1.063 / 1.077 / 1.084 / 1.000 | 1.722 | 990 | -27.2 % | -11.7 % | ok |
+| 3 | k5g | g2m_w2 | 1643.4 | 6.1 % | -3.0 % | -20.0 % | 0.803 | TIE | 1.063 / 1.077 / 1.084 / 1.000 | 1.718 | 992 | -3.2 % | -0.3 % | ok |
+| 3 | + SA / BF = k5g_sb | d2m_w2 | 1621.2 | 4.5 % | -1.4 % | -21.0 % | 0.793 | TIE | 1.063 / 1.077 / 1.084 / 1.000 | 1.713 | 994 | -1.6 % | -0.3 % | ok |
+| 3 | + DK + A2 / C2 / A1 = k6 | e2m_w2 | 1559.8 | 5.1 % | -3.8 % | -24.0 % | 0.763 | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.605 | 993 | -9.8 % | -6.3 % | ok |
+| 3 | + waits + GPF = k8 | x2m_w2 | 1498.9 | 4.8 % | -3.9 % | -27.0 % | 0.733 | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.605 | 995 | -3.9 % | +0.0 % | ok |
+| 4 | + WS1 (warm start J0 = 1) = adopted | x2mq1_w2 | 1487.2 | 2.1 % | -0.8 % | -27.6 % | 0.727 | TIE | 1.000 / 1.000 / 1.000 / 1.000 | 1.605 | 996 | -0.8 % | +0.0 % | ok |
+
+X3 f curve, stock base: f 0.0 stk 2053.3 | f 0.2 s1m_w2 1899.8 | f 0.4 s2m_w2 1693.7 | f 0.6 s3m_w2 2083.6 | f 0.8 s4m_w2 2860.6 | f 1.0 s5m_w2 2909.7
+
+X3 f curve, k8 base: f 0.0 k8 1743.6 | f 0.2 x1m_w2 1656.5 | f 0.4 x2m_w2 1498.9 | f 0.6 x3m_w2 2047.7 | f 0.8 x4m_w2 2527.2 | f 1.0 x5mn_w2 3092.4
+fused ladder (f = 0): stk 2053.3 | k5g 1935.4 | k5g_sb 1822.9 | k5g_dsb 1851.8 | k6 1804.2 | k8 1743.6 | k8dhs 1787.8
+
+leave-one-out (Δ vs the adopted / final kernel; + = the technique helps by that much):
+  WS1      x2mq1_w2               -> x2m_w2                   1498.9 us  Δ +0.8 %  
+  tuning   x2mq1_w2               -> s2mq1_w2                 1752.3 us  Δ +17.8 %  
+
+## X5 traced twins (1x8192:32, in-kernel clock)
+| arm | bitwise vs untraced | in-kernel GHz | steady period (cyc / chunk) | Δ vs prev | start-up (us, chain chunk 0 med) | legs (cyc) |
+|---|---|---:|---:|---:|---:|---|
+| k5g | True | 1.828 | 2716 |  | 8.7 | 스냅숏 329; OFIN 대기 81; 스냅숏 333; → MMA1-U 발행 216; MMA1-U 191; dv 697; → MMA3 159; MMA3 96; U2→R 146; → MMA4a 71; MMA4a 144; → 다음 QK 252 |
+| k5g_sb | True | 1.829 | 2688 | -1.0 % | 8.3 | 스냅숏 320; OFIN 대기 79; 스냅숏 331; → MMA1-U 발행 208; MMA1-U 191; dv 699; → MMA3 153; MMA3 97; U2→R 146; → MMA4a 71; MMA4a 143; → 다음 QK 250 |
+| k5g_dsb | True | 1.828 | 2641 | -1.8 % | 8.5 | 스냅숏 267; OFIN 대기 81; 스냅숏 322; → MMA1-U 발행 216; MMA1-U 173; dv 739; → MMA3 138; MMA3 99; U2→R 134; → MMA4a 69; MMA4a 142; → 다음 QK 261 |
+| k6 | True | 1.820 | 2407 | -8.9 % | 6.7 | 스냅숏 239; OFIN 대기 87; 스냅숏 305; → MMA1-U 발행 436; MMA1-U 137; dv 179; → MMA3 339; MMA3 71; U2→R 174; → MMA4a 76; MMA4a 156; → 다음 QK 208 |
+| k8 | True | 1.824 | 2388 | -0.8 % | 7.0 | 스냅숏 306; OFIN 대기 53; 스냅숏 316; → MMA1-U 발행 316; MMA1-U 130; dv 194; → MMA3 367; MMA3 72; U2→R 169; → MMA4a 86; MMA4a 197; → 다음 QK 183 |
+| s5m_w3 | True | 1.796 | 1798 |  | 15.5 | 스냅숏 189; OFIN 대기 61; 스냅숏 180; → MMA1-U 발행 194; MMA1-U 161; dv 414; → MMA3 75; MMA3 92; U2→R 98; → MMA4a 52; MMA4a 134; → 다음 QK 148 |
+| g5m_w3 | True | 1.791 | 1688 | -6.1 % | 14.8 | 스냅숏 245; OFIN 대기 76; 스냅숏 201; → MMA1-U 발행 117; MMA1-U 149; dv 299; → MMA3 74; MMA3 95; U2→R 98; → MMA4a 50; MMA4a 140; → 다음 QK 144 |
+| d5m_w3 | True | 1.784 | 1689 | +0.1 % | 14.1 | 스냅숏 245; OFIN 대기 76; 스냅숏 200; → MMA1-U 발행 118; MMA1-U 149; dv 300; → MMA3 73; MMA3 95; U2→R 98; → MMA4a 50; MMA4a 139; → 다음 QK 145 |
+| e5m_w3 | True | 1.791 | 1593 | -5.7 % | 14.4 | 스냅숏 178; OFIN 대기 68; 스냅숏 189; → MMA1-U 발행 275; MMA1-U 147; dv 89; → MMA3 125; MMA3 96; U2→R 98; → MMA4a 49; MMA4a 139; → 다음 QK 140 |
+| x5mn_w3 | True | 1.774 | 1429 | -10.3 % | 15.2 | 스냅숏 202; OFIN 대기 31; 스냅숏 185; → MMA1-U 발행 158; MMA1-U 169; dv 97; → MMA3 68; MMA3 93; U2→R 99; → MMA4a 48; MMA4a 156; → 다음 QK 123 |
+| x5rn_w3 | True | 1.782 | 1431 | +0.1 % | 14.3 | 스냅숏 202; OFIN 대기 31; 스냅숏 185; → MMA1-U 발행 159; MMA1-U 168; dv 98; → MMA3 69; MMA3 93; U2→R 99; → MMA4a 48; MMA4a 154; → 다음 QK 125 |
+| x5rnq1_w3 | True | 1.781 | 1406 | -1.7 % | 10.2 | 스냅숏 177; OFIN 대기 25; 스냅숏 188; → MMA1-U 발행 164; MMA1-U 167; dv 98; → MMA3 70; MMA3 93; U2→R 100; → MMA4a 47; MMA4a 156; → 다음 QK 121 |
