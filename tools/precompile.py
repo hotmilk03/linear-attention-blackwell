@@ -1,6 +1,7 @@
 """Precompile every routed arm's CuTe-DSL kernels for sm_100a on any CUDA GPU (spoofed B200) and pack them for the box.
-  CUTE_DSL_ARCH=sm_100a python tools/precompile.py <stage dir> [out.tgz] [--cells=all|routes|old] [spec ...]
-(routes = the B = 1 cells of routes.json, old = routes_old.json; one stage dir can take several runs, the last packs every object)
+  CUTE_DSL_ARCH=sm_100a python tools/precompile.py <stage dir> [out.tgz] [--cells=all|routes|old|abl] [spec ...]
+(routes = the B = 1 cells of routes.json, old = routes_old.json, abl = every arm of the ablation ladders bench/ladders.json with its
+row's denominator and ctrl; all = routes + old; one stage dir can take several runs, the last packs every object)
 The stage dir becomes FLASHINFER_WORKSPACE_BASE's JIT cache; out.tgz (default <stage>/kda_b200_cache.tgz) is installed on the B200 with
 jit.cache_install(tgz) before the first call (that function checks sources, codegen stack and arch against the manifest)."""
 import os
@@ -18,7 +19,7 @@ from kda_b200 import arms as AR, jit  # noqa: E402
 out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else stage / "kda_b200_cache.tgz"
 only = {x for x in sys.argv[3:] if not x.startswith("--cells=")}
 which = ([x.split("=", 1)[1] for x in sys.argv[3:] if x.startswith("--cells=")] or ["all"])[0]
-assert which in ("all", "routes", "old"), which
+assert which in ("all", "routes", "old", "abl"), which
 jit.spoof_b200()
 torch.cuda.set_stream(torch.cuda.Stream())
 jit.install_hook("precompile")
@@ -27,6 +28,15 @@ import kda_b200  # noqa: E402
 errs = 0
 cells = ([dict(c, lens=[c["T"]], h0="random") for c in AR.ROUTES] if which in ("all", "routes") else []) + \
     ([dict(c, T=sum(c["lens"])) for c in AR.ROUTES_OLD] if which in ("all", "old") else [])
+if which == "abl":
+    import json
+    seen = set()
+    for r in json.loads((ROOT / "bench" / "ladders.json").read_text())["rows"]:
+        for spec in [r["denominator"]] + [s["spec"] for s in r["steps"]] + [r["ctrl"]]:
+            k = (tuple(r["lens"]), r["H"], r["h0"], spec)
+            if k not in seen:
+                seen.add(k)
+                cells.append(dict(lens=r["lens"], T=sum(r["lens"]), H=r["H"], h0=r["h0"], spec=spec))
 for c in cells:
     if only and c["spec"] not in only:
         continue
@@ -41,6 +51,9 @@ for c in cells:
         err = f"{type(ex).__name__}: {ex}"[:300]
         errs += 1
     ev = jit.CACHE_EV[n0:]
+    for F in jit.loaded_forks():                     # per-shape workspaces freed after every cell (kernels stay cached)
+        AR.reset_row(F)
+    torch.cuda.empty_cache()
     shape = f"T{c['T']}" if len(c["lens"]) == 1 else "+".join(map(str, c["lens"]))
     print(f"H{c['H']} {shape} h0 {c['h0']} {c['spec']}: {len(ev)} kernels, {sum(not e['hit'] for e in ev)} compiled"
           f" {sum(e.get('s', 0) for e in ev):.0f} s" + (f"  ERROR {err}" if err else ""), flush=True)

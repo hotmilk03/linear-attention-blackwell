@@ -59,3 +59,39 @@ class RouteCall:
     def __call__(self):
         self.produce()
         self.main()
+
+
+class PadCall:
+    """Pad world: H not divisible by 8 padded to the next multiple of 8 (zero heads; the fold layout with N = 1) and one persistent launch,
+    the H8 kernel instance of the arm (the persistent kernels need H % 8 == 0).  The padded inputs are laid out once at construction (as
+    the measured arm did); out / st are views of the real heads.  out [1, T, H, 128] bf16; st [1, H, 128, 128] fp32"""
+
+    def __init__(self, torch, F, a, inp, st0, T, h0=True):
+        from flashinfer.kda_prefill import RecurrentKDAPrefillWorkspace
+        from .cph import fold_inputs
+        self.torch, self.F, self.a = torch, F, a
+        q = inp[0]
+        H, dev = q.shape[2], q.device
+        s0 = st0 if (st0 is not None and h0) else torch.zeros(1, H, 128, 128, dtype=torch.float32, device=dev)
+        self.lay = lay = fold_inputs(torch, inp, s0, 1)
+        self.st_w = lay["st_init"].clone()
+        self.out_p = torch.zeros(1, lay["L"], lay["Hp"], 128, dtype=torch.bfloat16, device=dev)
+        self.out = self.out_p[:, :, :H]
+        self.st = self.st_w[:, :H]
+        self.ws = RecurrentKDAPrefillWorkspace(dev)
+
+    def main(self):
+        import flashinfer
+        lay = self.lay
+        self.st_w.copy_(lay["st_init"])
+        with AR.knobs(self.F, self.a), swapped(self.F):
+            flashinfer.recurrent_kda(lay["q"], lay["k"], lay["v"], lay["g"], lay["b"], A_log=lay["A"], dt_bias=lay["dt"],
+                                     use_qk_l2norm_in_kernel=True, use_gate_in_kernel=True, lower_bound=LB, initial_state=self.st_w,
+                                     output_final_state=False, beta_is_logit=True, cu_seqlens=lay["cu"], output=self.out_p,
+                                     backend="cute-dsl-persistent", prefill_workspace=self.ws)
+
+    def correct(self):
+        pass
+
+    def __call__(self):
+        self.main()

@@ -1,0 +1,446 @@
+{
+ "kda_00532549c89f887c1620fd2e": {
+  "sha256": [
+   "8446134d4a1430470f71e341b7a2c26439f99f5d1046d1ed5ea3602e15e14581"
+  ],
+  "specs": [
+   "route:k8 H16 T8192"
+  ]
+ },
+ "kda_070e74b12657ca20d1a819d1": {
+  "sha256": [
+   "4046fe7e96cefd89927aecbd7b537dfa418cdcdb04766d7a89ed962356068923"
+  ],
+  "specs": [
+   "route:x5rn_w3 H16 T8192"
+  ]
+ },
+ "kda_0dca9fb0d376d4d705899466": {
+  "sha256": [
+   "00c1069a39b785ca10742fe74ff41ad1a0c7f19b03d92143eda41998c1a66297"
+  ],
+  "specs": [
+   "route:g5m_w3 H16 T8192"
+  ]
+ },
+ "kda_158b5cc1aa016ec68559cf31": {
+  "sha256": [
+   "1252d5dd00065ecfc5a6c787a7422e409313e2692ee1696370c9972adfebff26"
+  ],
+  "specs": [
+   "route:rah_x5rnq1_w3 H16 T8192"
+  ]
+ },
+ "kda_1948040ee76e05a52fb0e1b2": {
+  "sha256": [
+   "5579a0634475077c10260d74a248559182eccbc267db765e19ff77fb3123cc43"
+  ],
+  "specs": [
+   "route:rah_x5rnq1_w3 H32 T8192"
+  ]
+ },
+ "kda_1e4dce8541e21dc604065571": {
+  "sha256": [
+   "3ec3096c1efb32f5eb537aba14f6a62b7fc986d2be4ac4e54b037a62eb9c45a4"
+  ],
+  "specs": [
+   "route:stk H8 T32768",
+   "route:stk H8 T8192"
+  ]
+ },
+ "kda_224f57a0499513a71abefd56": {
+  "sha256": [
+   "ccd49ce120dcba99051ca81ba832b4588416d541f556fc0af6a7d83fac9c0d89"
+  ],
+  "specs": [
+   "route:s5m_w3 H16 T8192"
+  ]
+ },
+ "kda_228756e6ddbee38d4bb5f145": {
+  "sha256": [
+   "b5a5ca5ffd175b80dbc88bd6257e19f6a9aa72cfb91abb1d916ce84a2dfefd04"
+  ],
+  "specs": [
+   "sf:4:on:base H8 T32768",
+   "sf:4:on:p3x H8 T8192"
+  ]
+ },
+ "kda_228cbd7469da0a98abe3bf51": {
+  "sha256": [
+   "4c0589c20407a433383f07c1f75c5429df6e68be26d90b90fd19e621e4395923"
+  ],
+  "specs": [
+   "route:d2m_w2 H96 T32768",
+   "route:d2m_w2 H96 T8192"
+  ]
+ },
+ "kda_28c2cc36a3a836f368f91b99": {
+  "sha256": [
+   "649f690576fbfb7d0925b5fef1db100805e7f54325c33777f8f8612f21765f50"
+  ],
+  "specs": [
+   "route:e4m_w2 H8 T32768",
+   "route:e4m_w2 H8 T8192"
+  ]
+ },
+ "kda_2d029ccc1bd785158606430e": {
+  "sha256": [
+   "9177085c8f449c31cd691c827199e00eb37b882234377deecd12d602ed63fca5"
+  ],
+  "specs": [
+   "route:x5rnq1_w3 H32 T8192"
+  ]
+ },
+ "kda_2d0969e75c8c0ab1b01cc54d": {
+  "sha256": [
+   "a3ddc613db97ffb255539ab3313e8bf7725bc1755ca16a773dd4481f72e882e5"
+  ],
+  "specs": [
+   "route:x5rnq1_w3 H16 T8192"
+  ]
+ },
+ "kda_2f91725f644150795572f339": {
+  "sha256": [
+   "34805fae9203caef6edc2273812a1640265c7ceea3ddd5574bce4fc5c171d3fa"
+  ],
+  "specs": [
+   "route:rahWTME_x5rnq1_w3 H32 T8192"
+  ]
+ },
+ "kda_366fc5ab748a6498697ad842": {
+  "sha256": [
+   "eed4bdcff545f9aa98feb01b9f12654b2e534e9cc1c68f7cb63bd6ec52a7e025"
+  ],
+  "specs": [
+   "cph:v1d_x4mq1_w2@4 H8 T8192"
+  ]
+ },
+ "kda_3726b73549d46490d455f7f1": {
+  "sha256": [
+   "b49cd176b738a3d7d6e43e18674cb1ec9b5e1c0db357f4762d4ff2b021fc36c9"
+  ],
+  "specs": [
+   "route:x2mq1_w2 H96 T32768",
+   "route:x2mq1_w2 H96 T8192"
+  ]
+ },
+ "kda_37fbba53d4eff8bd000fb794": {
+  "sha256": [
+   "7caf9c844812c43d3a0016e6c875b7dbee25dab6f29bfefade3b64a8a21409cf"
+  ],
+  "specs": [
+   "route:lzf5dx_rahWTME_x5rnq1_w4 H32 T8192"
+  ]
+ },
+ "kda_4128443c95c93c005df12b89": {
+  "sha256": [
+   "9bc0bcece04e837cc666031c9e466cae8015d5b737a347beb6c2271f503a4496"
+  ],
+  "specs": [
+   "route:stk H32 T8192"
+  ]
+ },
+ "kda_42ee25a373ad816ba518b2c3": {
+  "sha256": [
+   "d8849a252dee49b6d05d05177e3d9014b22838bfe40749342fbccd67f259a59a"
+  ],
+  "specs": [
+   "route:k8 H8 T32768",
+   "route:k8 H8 T8192"
+  ]
+ },
+ "kda_449386f1d407f1f6fb5b8084": {
+  "sha256": [
+   "f410b362eec72696666a89ef5c5cb17d5cc15ea8fd3bd953a5c13e43e725b736"
+  ],
+  "specs": [
+   "route:g4m_w2 H8 T32768",
+   "route:g4m_w2 H8 T8192"
+  ]
+ },
+ "kda_46f86fae9908f27c3b8b9ded": {
+  "sha256": [
+   "e22fc691e8cb0fd339746cd64ec2a93e5b6f191dc74537e910e4890c40809ebd"
+  ],
+  "specs": [
+   "ph:6u:1:2:1:il H4 T32768",
+   "ph:6u:1:4:1:il H4 T32768"
+  ]
+ },
+ "kda_49efb3b39612c3e4030ea7d5": {
+  "sha256": [
+   "c3d4ba17ba4d8681c30e4de0f1b52a762aacc6441bb67a4d4e2b4f7f7daa515b"
+  ],
+  "specs": [
+   "route:x5rn_w3 H32 T8192"
+  ]
+ },
+ "kda_51be9516ad8d8690123e5294": {
+  "sha256": [
+   "712c98be3f102f646652c9e1a3a06d7bf0e5116c04b44bc847472bf7f415c683"
+  ],
+  "specs": [
+   "route:x4m_w2 H8 T32768",
+   "route:x4m_w2 H8 T8192"
+  ]
+ },
+ "kda_54ec5367042b955eff66cd51": {
+  "sha256": [
+   "7d7fabf0bee33d4e05150ed788fce7869792f4bff2a99545d34cb6c132395e72"
+  ],
+  "specs": [
+   "route:s5m_w2 H96 T8192"
+  ]
+ },
+ "kda_5d504fa629869ca261a6c73d": {
+  "sha256": [
+   "1e92951795b431d9aef90a31b0ff7278bc88b5f17c8bb598002c5e71f4a3f666"
+  ],
+  "specs": [
+   "route:s4m_w2 H8 T32768",
+   "route:s4m_w2 H8 T8192"
+  ]
+ },
+ "kda_5d61ca6e2907ec7efdd66544": {
+  "sha256": [
+   "b1ee6df0e143de2f8fc116498359febfbd66aa39ffd55a8518dd788d3e763f7d"
+  ],
+  "specs": [
+   "route:d5m_w3 H16 T8192"
+  ]
+ },
+ "kda_63c8af1bf8dbfb18b9d2386d": {
+  "sha256": [
+   "5579a0634475077c10260d74a248559182eccbc267db765e19ff77fb3123cc43"
+  ],
+  "specs": [
+   "route:rah_x5rnq1_w3@persistent H32 T8192"
+  ]
+ },
+ "kda_67a163959442f00a4befdb70": {
+  "sha256": [
+   "065ea80a123926f49d27774450c8830d0b9dc393e18df3aa18086a5562cb913c"
+  ],
+  "specs": [
+   "route:lzf5dx_rahWTME_x5rnq1_w4 H16 T8192"
+  ]
+ },
+ "kda_68d9095448170ac960e46638": {
+  "sha256": [
+   "398f7d9bcb354290e01d9273edc4c7d40b4476e1034e105db4fe71488ac9705f"
+  ],
+  "specs": [
+   "route:stk H16 T8192"
+  ]
+ },
+ "kda_72c191b837fee45ca95eeaed": {
+  "sha256": [
+   "cd3f0064162bb2bfc71d885b1665bf08eef13a5dd110d311206ad97eb25daad5"
+  ],
+  "specs": [
+   "route:k8 H32 T8192"
+  ]
+ },
+ "kda_7cf5e7f5d1101e5db5f778ee": {
+  "sha256": [
+   "5389cd6c7620dd8c474aa20cd209e7dfaa47ff6b6196672a79fb56f19e755be1"
+  ],
+  "specs": [
+   "route:k8 H96 T32768",
+   "route:k8 H96 T8192"
+  ]
+ },
+ "kda_809542f410bdb3287f9f4e99": {
+  "sha256": [
+   "e110293851ba24a5d3e58d64c1a3515c29b07d2a3009ff39380a090d5aafb97d"
+  ],
+  "specs": [
+   "route:rahWTME_x5rnq1_w3 H16 T8192"
+  ]
+ },
+ "kda_878882b385fb1011d323fd35": {
+  "sha256": [
+   "3766164d9845084f66e9b54a5a92b6a3077589b79a81658c3e6533f047766a12"
+  ],
+  "specs": [
+   "route:x5mn_w3 H32 T8192"
+  ]
+ },
+ "kda_887e4d2f4e951b8302ce69a8": {
+  "sha256": [
+   "d37ec5714b61404fffda2593810fcb861eed575bbf6e41007f93f4ca2e2d5dfc"
+  ],
+  "specs": [
+   "pad:x4mq1_w2 H4 T32768",
+   "route:x4mq1_w2 H8 T32768",
+   "route:x4mq1_w2 H8 T8192"
+  ]
+ },
+ "kda_89693ce813071e0e215f2537": {
+  "sha256": [
+   "9114362fe244619d25fbfe0e923fcaf802d0e6a24abe5a3ec3b81454b9a1b16d"
+  ],
+  "specs": [
+   "route:e2m_w2 H96 T32768",
+   "route:e2m_w2 H96 T8192"
+  ]
+ },
+ "kda_8ea46b0715495d820fa91320": {
+  "sha256": [
+   "baa1ee821893540d17de77a6f9c77ac841b5a6561bfa2a62a9b67a45f3248ba8"
+  ],
+  "specs": [
+   "cph:v1a_x5rnq1_w3@4 H4 T32768"
+  ]
+ },
+ "kda_911a3a559655b2e8eea157a0": {
+  "sha256": [
+   "36210da6c46ec0dcdb48800ba62073794652411cab088855ce5fb59b083ef6c0"
+  ],
+  "specs": [
+   "route:g2m_w2 H96 T32768",
+   "route:g2m_w2 H96 T8192"
+  ]
+ },
+ "kda_95cb95d7b25d0e84bfd63d54": {
+  "sha256": [
+   "24c41de10cf96fe7793b735cc4b90c2c0217a43545afa4590b4471a2e6f884d4"
+  ],
+  "specs": [
+   "cph0:x4mq1_w2@4 H8 T8192"
+  ]
+ },
+ "kda_9865c3d73b2ac8e6420c3754": {
+  "sha256": [
+   "be1f6db94659d6dfbcb739045be8928dcc6ca6659488091d316fd7f3ebe66e39"
+  ],
+  "specs": [
+   "sf:4:onF:p3x H8 T8192"
+  ]
+ },
+ "kda_a1f0f1756e5cccacb3e8ed2f": {
+  "sha256": [
+   "617e8319c426277940c41531a2add914b8c4856cba5ea353661b1cbef9211c84"
+  ],
+  "specs": [
+   "route:d4m_w2 H8 T32768",
+   "route:d4m_w2 H8 T8192"
+  ]
+ },
+ "kda_ab199cc03ff629ad3fc37531": {
+  "sha256": [
+   "cd868d6740d071912689d460718cfc650e272c2090b05b7481a0444da591b0cf"
+  ],
+  "specs": [
+   "route:s5m_w3 H32 T8192"
+  ]
+ },
+ "kda_b4884801d03c28352a147ad9": {
+  "sha256": [
+   "a926f2472ef352a332ecd39b6556d474f842f2e889e1247433745bf3a8e2c498"
+  ],
+  "specs": [
+   "route:x5mn_w3 H16 T8192"
+  ]
+ },
+ "kda_bc4269c68b38dfa55f11c853": {
+  "sha256": [
+   "29c9a601a0ba6782fe64951e9cc5e3104318d3f8d66d20805e8c908e3bb3cbca"
+  ],
+  "specs": [
+   "route:e5m_w3 H32 T8192"
+  ]
+ },
+ "kda_ccd054858ffebdddb1e0b5bf": {
+  "sha256": [
+   "9ef4bc57e5aa1c7b526e43035bc6946701726b3580af5a15de15ba2663fb4b92"
+  ],
+  "specs": [
+   "cph:v1anf_x5mnq1_w2@6 H4 T32768"
+  ]
+ },
+ "kda_cd9fbd1f87e7e74566aa7ea2": {
+  "sha256": [
+   "ac2ca60aba4273fbf94812cec525dc1e73c517863423a3a2a20e334ad500730a"
+  ],
+  "specs": [
+   "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4 H32 T8192"
+  ]
+ },
+ "kda_d1de4adc0b660e7893633aed": {
+  "sha256": [
+   "5c979960e5d545d30ef6aaecb34fd950e8c2a7d3e812cff3b9cfa2ee434e7bc3"
+  ],
+  "specs": [
+   "route:stk H96 T32768",
+   "route:stk H96 T8192"
+  ]
+ },
+ "kda_d31075d21ae51aa1aef43e36": {
+  "sha256": [
+   "c1dddb20a21476b4b1f9f8dcdc99310b4a815b01424cdd57f1338e2be97ad4c3"
+  ],
+  "specs": [
+   "route:s2m_w2 H96 T32768",
+   "route:s2m_w2 H96 T8192"
+  ]
+ },
+ "kda_d5699e422e94d6e8e11000d7": {
+  "sha256": [
+   "f6bdee700028afaedf332d07a28edfa7d608ab9a66f32299c09889a0814ecc65"
+  ],
+  "specs": [
+   "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4 H16 T8192"
+  ]
+ },
+ "kda_dd4666b7120672942c1d7dec": {
+  "sha256": [
+   "8e34a21e724ccdc7152f2524a1ef0c0e283484858df5efc5b8a6dd31917066c3"
+  ],
+  "specs": [
+   "cph:v1anf_x4mq1_w2@8 H4 T32768"
+  ]
+ },
+ "kda_e2748cc1094865db85dc4f5b": {
+  "sha256": [
+   "2937f37f9362768ac15f835c98cc5af06a165b784ae2dc232780fcc1794553f8"
+  ],
+  "specs": [
+   "route:d5m_w3 H32 T8192"
+  ]
+ },
+ "kda_e2957b162556887a06a14b58": {
+  "sha256": [
+   "16997701f4a2d00ae9c2e6e7c595b49547e05b5fbb67fef8c9edec3225b7efcf"
+  ],
+  "specs": [
+   "route:g5m_w3 H32 T8192"
+  ]
+ },
+ "kda_f8aa4aa4b4f1a2839ff9501a": {
+  "sha256": [
+   "2b738679e53b2805fdb7f1421c15b00245326c84ecff65e7a82ce5cc9a9788b9"
+  ],
+  "specs": [
+   "cph:v1a_x4mq1_w2@4 H8 T8192",
+   "cph:v1anf_x4mq1_w2@4 H8 T8192"
+  ]
+ },
+ "kda_fbf3221f67ce14917814ed9c": {
+  "sha256": [
+   "267659b0e8430c85f82785b8e5daffe5df1b4b27c8a7dc7979b5b9268109d606"
+  ],
+  "specs": [
+   "route:x2m_w2 H96 T32768",
+   "route:x2m_w2 H96 T8192"
+  ]
+ },
+ "kda_feaf1f0db6f938d32e7046af": {
+  "sha256": [
+   "82d2a6ad064c730624017d0da64cba50457bd5d6b5acdd094cc6de3b20502534"
+  ],
+  "specs": [
+   "route:e5m_w3 H16 T8192"
+  ]
+ }
+}

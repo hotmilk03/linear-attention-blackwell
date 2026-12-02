@@ -21,7 +21,7 @@ import torch
 from . import arms as AR
 from . import jit
 
-WORLDS = ("route", "cp", "ph", "cph")
+WORLDS = ("route", "cp", "ph", "cph", "cph0", "pad")
 
 
 def _call_class(world):
@@ -34,6 +34,12 @@ def _call_class(world):
     if world == "ph":
         from .ph import PHCall
         return PHCall
+    if world == "pad":
+        from .route import PadCall
+        return PadCall
+    if world == "cph0":
+        from .cph import CPH0Call
+        return CPH0Call
     from .cph import CPHCall
     return CPHCall
 
@@ -53,11 +59,10 @@ def seq_lens(cu_seqlens, T):
 
 
 def _module(a):
-    F, FC = jit.forks()
     m = a.get("module")
     if m is None:
-        return FC if a["world"] == "cph" else F
-    return {"persistent": F, "persistent_cph": FC}[m]
+        m = "persistent_cph" if a["world"] in ("cph", "cph0") else "persistent"
+    return jit.generator(m)
 
 
 def make_call(q, k, v, g, beta, A_log, dt_bias, initial_state=None, spec=None, cu_seqlens=None, h0=True):

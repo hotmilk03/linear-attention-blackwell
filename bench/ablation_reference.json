@@ -1,0 +1,802 @@
+{
+ "note": "Old measured numbers of the ablation ladders, per row and step (spec = the arms.json key; arm = the name in the old record). Each step names its source round; rows mix rounds and boxes on the extension steps, so compare a step with its own source, and same-round steps with each other. o_* / s_* = FP64 relative error medians / maxima divided by the k8 arm's on the same row (H4: by pad:x4mq1_w2's); ghz = the median SM clock of the step; sota_us = the same-box SOTA time of the ladder round; drift = ctrl / baseline of that round.",
+ "rows": {
+  "1x8192:32": {
+   "sota": "tirx1",
+   "sota_us": 252.8,
+   "drift": 0.0202,
+   "steps": [
+    {
+     "spec": "route:s5m_w3",
+     "arm": "s5m_w3",
+     "us": 254.5,
+     "ci": "0.3 %",
+     "o_med": 1.064,
+     "o_max": 1.08,
+     "s_med": 1.122,
+     "s_max": 1.085,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:g5m_w3",
+     "arm": "g5m_w3",
+     "us": 256.4,
+     "ci": "4.3 %",
+     "o_med": 1.064,
+     "o_max": 1.08,
+     "s_med": 1.122,
+     "s_max": 1.085,
+     "ghz": 1.952,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:d5m_w3",
+     "arm": "d5m_w3",
+     "us": 252.7,
+     "ci": "1.6 %",
+     "o_med": 1.064,
+     "o_max": 1.079,
+     "s_med": 1.124,
+     "s_max": 1.087,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:e5m_w3",
+     "arm": "e5m_w3",
+     "us": 227.4,
+     "ci": "4.5 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x5mn_w3",
+     "arm": "x5mn_w3",
+     "us": 205.4,
+     "ci": "0.8 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.952,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x5rn_w3",
+     "arm": "x5rn_w3",
+     "us": 210.1,
+     "ci": "5.0 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x5rnq1_w3",
+     "arm": "x5rnq1_w3",
+     "us": 198.2,
+     "ci": "5.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.937,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3",
+     "arm": "rah_x5rnq1_w3",
+     "us": 183.3,
+     "ci": "5.9 %",
+     "o_med": 1.004,
+     "o_max": 1.004,
+     "s_med": 1.011,
+     "s_max": 0.986,
+     "ghz": 1.937,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "arm": "rahWTME_x5rnq1_w3",
+     "us": 175.2,
+     "ci": "1.6 %",
+     "o_med": 1.004,
+     "o_max": 1.004,
+     "s_med": 1.011,
+     "s_max": 0.986,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "us": 171.0,
+     "source": "the SRQH round (paired with lzf5dx_rahWTME_x5rnq1_w4 on one box; ratio 0.9705)"
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "us": 165.4,
+     "source": "the SRQH round (paired with lzf5dx_rahWTME_x5rnq1_w4 on one box; ratio 0.9705)"
+    }
+   ]
+  },
+  "1x8192:16": {
+   "sota": "frost",
+   "sota_us": 194.4,
+   "drift": 0.0013,
+   "steps": [
+    {
+     "spec": "route:stk",
+     "arm": "stk",
+     "us": 390.8,
+     "ci": "0.0 %",
+     "o_med": 1.063,
+     "o_max": 1.087,
+     "s_med": 1.1,
+     "s_max": 1.123,
+     "ghz": 1.932,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:s5m_w3",
+     "arm": "s5m_w3",
+     "us": 244.6,
+     "ci": "0.1 %",
+     "o_med": 1.063,
+     "o_max": 1.087,
+     "s_med": 1.1,
+     "s_max": 1.123,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:g5m_w3",
+     "arm": "g5m_w3",
+     "us": 243.0,
+     "ci": "0.1 %",
+     "o_med": 1.063,
+     "o_max": 1.087,
+     "s_med": 1.1,
+     "s_max": 1.123,
+     "ghz": 1.932,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:d5m_w3",
+     "arm": "d5m_w3",
+     "us": 243.6,
+     "ci": "0.0 %",
+     "o_med": 1.064,
+     "o_max": 1.087,
+     "s_med": 1.099,
+     "s_max": 1.117,
+     "ghz": 1.932,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:e5m_w3",
+     "arm": "e5m_w3",
+     "us": 224.8,
+     "ci": "0.2 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.937,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x5mn_w3",
+     "arm": "x5mn_w3",
+     "us": 199.9,
+     "ci": "0.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x5rn_w3",
+     "arm": "x5rn_w3",
+     "us": 201.4,
+     "ci": "0.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x5rnq1_w3",
+     "arm": "x5rnq1_w3",
+     "us": 195.4,
+     "ci": "0.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.937,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3",
+     "arm": "rah_x5rnq1_w3",
+     "us": 174.6,
+     "ci": "0.1 %",
+     "o_med": 1.002,
+     "o_max": 1.005,
+     "s_med": 1.0,
+     "s_max": 1.003,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "arm": "rahWTME_x5rnq1_w3",
+     "us": 168.6,
+     "ci": "0.1 %",
+     "o_med": 1.002,
+     "o_max": 1.005,
+     "s_med": 1.0,
+     "s_max": 1.003,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "us": 156.7,
+     "source": "the SRQH round (paired with lzf5dx_rahWTME_x5rnq1_w4 on one box; ratio 0.9705)"
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "us": 126.5,
+     "source": "the SRQH round (paired with lzf5dx_rahWTME_x5rnq1_w4 on one box; ratio 0.9705)"
+    }
+   ]
+  },
+  "1x8192:8": {
+   "sota": "frost",
+   "sota_us": 123.2,
+   "drift": 0.0005,
+   "steps": [
+    {
+     "spec": "route:stk",
+     "arm": "stk",
+     "us": 387.8,
+     "ci": "0.0 %",
+     "o_med": 1.066,
+     "o_max": 1.087,
+     "s_med": 1.059,
+     "s_max": 1.008,
+     "ghz": 1.952,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:s4m_w2",
+     "arm": "s4m_w2",
+     "us": 268.7,
+     "ci": "0.1 %",
+     "o_med": 1.066,
+     "o_max": 1.087,
+     "s_med": 1.059,
+     "s_max": 1.008,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:g4m_w2",
+     "arm": "g4m_w2",
+     "us": 264.9,
+     "ci": "0.1 %",
+     "o_med": 1.066,
+     "o_max": 1.087,
+     "s_med": 1.059,
+     "s_max": 1.008,
+     "ghz": 1.937,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:d4m_w2",
+     "arm": "d4m_w2",
+     "us": 264.3,
+     "ci": "0.0 %",
+     "o_med": 1.066,
+     "o_max": 1.087,
+     "s_med": 1.053,
+     "s_max": 1.013,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:e4m_w2",
+     "arm": "e4m_w2",
+     "us": 238.4,
+     "ci": "0.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x4m_w2",
+     "arm": "x4m_w2",
+     "us": 215.2,
+     "ci": "0.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x4mq1_w2",
+     "arm": "x4mq1_w2",
+     "us": 213.3,
+     "ci": "0.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.942,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "cph0:x4mq1_w2@4",
+     "arm": "cph_x4mq1_w2@4",
+     "us": 109.1,
+     "ci": "0.3 %",
+     "o_med": 1.001,
+     "o_max": 1.014,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.908,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "cph:v1a_x4mq1_w2@4",
+     "arm": "v1a_x4mq1_w2@4",
+     "us": 102.8,
+     "ci": "0.2 %",
+     "o_med": 1.002,
+     "o_max": 0.999,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "cph:v1anf_x4mq1_w2@4",
+     "arm": "v1anf_x4mq1_w2@4",
+     "us": 101.3,
+     "ci": "0.1 %",
+     "o_med": 1.002,
+     "o_max": 0.999,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.922,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "cph:v1d_x4mq1_w2@4",
+     "arm": "v1d_x4mq1_w2@4",
+     "us": 102.8,
+     "ci": "0.2 %",
+     "o_med": 1.002,
+     "o_max": 0.999,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "sf:4:on:p3x",
+     "us": 92.81,
+     "source": "the route-flip round (paired: sf:4:on:p3x vs sf:4:onF:p3x, ph FSTEP 2 vs 4 on one box)"
+    },
+    {
+     "spec": "sf:4:onF:p3x",
+     "us": 91.426,
+     "source": "the route-flip round (paired: sf:4:on:p3x vs sf:4:onF:p3x, ph FSTEP 2 vs 4 on one box)"
+    }
+   ]
+  },
+  "1x8192:96": {
+   "sota": "tirx2",
+   "sota_us": 437.8,
+   "drift": 0.0229,
+   "steps": [
+    {
+     "spec": "route:s5m_w2",
+     "arm": "s5m_w2",
+     "us": 803.6,
+     "ci": "4.6 %",
+     "o_med": 1.064,
+     "o_max": 1.081,
+     "s_med": 1.1,
+     "s_max": 1.044,
+     "ghz": 1.961,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:s2m_w2",
+     "arm": "s2m_w2",
+     "us": 432.6,
+     "ci": "3.8 %",
+     "o_med": 1.064,
+     "o_max": 1.081,
+     "s_med": 1.1,
+     "s_max": 1.044,
+     "ghz": 1.815,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:g2m_w2",
+     "arm": "g2m_w2",
+     "us": 429.6,
+     "ci": "5.4 %",
+     "o_med": 1.064,
+     "o_max": 1.081,
+     "s_med": 1.1,
+     "s_max": 1.044,
+     "ghz": 1.747,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:d2m_w2",
+     "arm": "d2m_w2",
+     "us": 418.6,
+     "ci": "4.4 %",
+     "o_med": 1.064,
+     "o_max": 1.08,
+     "s_med": 1.1,
+     "s_max": 1.042,
+     "ghz": 1.757,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:e2m_w2",
+     "arm": "e2m_w2",
+     "us": 386.7,
+     "ci": "3.6 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.654,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x2m_w2",
+     "arm": "x2m_w2",
+     "us": 381.4,
+     "ci": "2.4 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.654,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x2mq1_w2",
+     "arm": "x2mq1_w2",
+     "us": 370.6,
+     "ci": "1.8 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.659,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    }
+   ]
+  },
+  "1x32768:8": {
+   "sota": "-",
+   "sota_us": null,
+   "drift": 0.0001,
+   "steps": [
+    {
+     "spec": "route:stk",
+     "arm": "stk",
+     "us": 1520.1,
+     "ci": "0.0 %",
+     "o_med": 1.066,
+     "o_max": 1.087,
+     "s_med": 1.092,
+     "s_max": 1.079,
+     "ghz": 1.952,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:s4m_w2",
+     "arm": "s4m_w2",
+     "us": 1029.4,
+     "ci": "0.0 %",
+     "o_med": 1.066,
+     "o_max": 1.087,
+     "s_med": 1.092,
+     "s_max": 1.079,
+     "ghz": 1.956,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:g4m_w2",
+     "arm": "g4m_w2",
+     "us": 1009.0,
+     "ci": "0.0 %",
+     "o_med": 1.066,
+     "o_max": 1.087,
+     "s_med": 1.092,
+     "s_max": 1.079,
+     "ghz": 1.956,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:d4m_w2",
+     "arm": "d4m_w2",
+     "us": 1007.1,
+     "ci": "0.0 %",
+     "o_med": 1.067,
+     "o_max": 1.087,
+     "s_med": 1.09,
+     "s_max": 1.086,
+     "ghz": 1.956,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:e4m_w2",
+     "arm": "e4m_w2",
+     "us": 902.3,
+     "ci": "0.0 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.956,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x4m_w2",
+     "arm": "x4m_w2",
+     "us": 813.2,
+     "ci": "0.0 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.956,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x4mq1_w2",
+     "arm": "x4mq1_w2",
+     "us": 815.2,
+     "ci": "0.9 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.952,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "sf:4:on:base",
+     "us": 254.149,
+     "source": "the route-flip round (paired: sf:4:on:p3x vs sf:4:onF:p3x, ph FSTEP 2 vs 4 on one box)"
+    }
+   ]
+  },
+  "1x32768:4": {
+   "sota": "cake_cp",
+   "sota_us": 288.0,
+   "drift": 0.0003,
+   "steps": [
+    {
+     "spec": "pad:x4mq1_w2",
+     "arm": "pad_x4mq1_w2",
+     "us": 817.6,
+     "ci": "0.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.956,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "cph:v1a_x5rnq1_w3@4",
+     "arm": "v1a_x5rnq1_w3@4",
+     "us": 260.1,
+     "ci": "0.1 %",
+     "o_med": 1.002,
+     "o_max": 1.002,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.947,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "arm": "v1anf_x5mnq1_w2@6",
+     "us": 201.8,
+     "ci": "0.1 %",
+     "o_med": 1.003,
+     "o_max": 1.002,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.917,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "cph:v1anf_x4mq1_w2@8",
+     "arm": "v1anf_x4mq1_w2@8",
+     "us": 187.2,
+     "ci": "1.1 %",
+     "o_med": 1.003,
+     "o_max": 1.002,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.913,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "ph:6u:1:2:1:il",
+     "us": 168.093,
+     "source": "the route-flip round (paired: sf:4:on:p3x vs sf:4:onF:p3x, ph FSTEP 2 vs 4 on one box)"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il",
+     "us": 166.101,
+     "source": "the route-flip round (paired: sf:4:on:p3x vs sf:4:onF:p3x, ph FSTEP 2 vs 4 on one box)"
+    }
+   ]
+  },
+  "1x32768:96": {
+   "sota": "inst",
+   "sota_us": 2045.5,
+   "drift": 0.0241,
+   "steps": [
+    {
+     "spec": "route:stk",
+     "arm": "stk",
+     "us": 2053.3,
+     "ci": "8.4 %",
+     "o_med": 1.063,
+     "o_max": 1.077,
+     "s_med": 1.084,
+     "s_max": 1.0,
+     "ghz": 1.952,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:s2m_w2",
+     "arm": "s2m_w2",
+     "us": 1693.7,
+     "ci": "4.2 %",
+     "o_med": 1.063,
+     "o_max": 1.077,
+     "s_med": 1.084,
+     "s_max": 1.0,
+     "ghz": 1.722,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:g2m_w2",
+     "arm": "g2m_w2",
+     "us": 1643.4,
+     "ci": "6.1 %",
+     "o_med": 1.063,
+     "o_max": 1.077,
+     "s_med": 1.084,
+     "s_max": 1.0,
+     "ghz": 1.718,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:d2m_w2",
+     "arm": "d2m_w2",
+     "us": 1621.2,
+     "ci": "4.5 %",
+     "o_med": 1.063,
+     "o_max": 1.077,
+     "s_med": 1.084,
+     "s_max": 1.0,
+     "ghz": 1.713,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:e2m_w2",
+     "arm": "e2m_w2",
+     "us": 1559.8,
+     "ci": "5.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.605,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x2m_w2",
+     "arm": "x2m_w2",
+     "us": 1498.9,
+     "ci": "4.8 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.605,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    },
+    {
+     "spec": "route:x2mq1_w2",
+     "arm": "x2mq1_w2",
+     "us": 1487.2,
+     "ci": "2.1 %",
+     "o_med": 1.0,
+     "o_max": 1.0,
+     "s_med": 1.0,
+     "s_max": 1.0,
+     "ghz": 1.605,
+     "source": "the ladder round (all seven rows in one B200 session, rotated rounds, ctrl = a second stk; profiles/raw/abl_ablation_ladder.txt)"
+    }
+   ]
+  },
+  "1x8192:32 chain legs": {
+   "sota": "tirx",
+   "sota_us": null,
+   "drift": null,
+   "steps": [
+    {
+     "spec": "route:s5m_w3",
+     "us": 250.128,
+     "o_max_fp64": 0.005099822092885683,
+     "source": "the chain-legs round (one arm per process, one graph 7 x 20; profiles/chain_legs_tr1.csv)"
+    },
+    {
+     "spec": "route:x5mn_w3",
+     "us": 209.541,
+     "o_max_fp64": 0.004723312676628217,
+     "source": "the chain-legs round (one arm per process, one graph 7 x 20; profiles/chain_legs_tr1.csv)"
+    },
+    {
+     "spec": "route:x5rnq1_w3",
+     "us": 197.526,
+     "o_max_fp64": 0.004723312676628217,
+     "source": "the chain-legs round (one arm per process, one graph 7 x 20; profiles/chain_legs_tr1.csv)"
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@persistent",
+     "us": 177.459,
+     "o_max_fp64": 0.004743352079679125,
+     "source": "the chain-legs round (one arm per process, one graph 7 x 20; profiles/chain_legs_tr1.csv)"
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "us": 171.771,
+     "o_max_fp64": 0.004743352079679125,
+     "source": "the chain-legs round (one arm per process, one graph 7 x 20; profiles/chain_legs_tr1.csv)"
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "us": 168.154,
+     "o_max_fp64": 0.00481458564160572,
+     "source": "the chain-legs round (one arm per process, one graph 7 x 20; profiles/chain_legs_tr1.csv)"
+    }
+   ]
+  }
+ }
+}

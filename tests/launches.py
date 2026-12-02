@@ -50,7 +50,7 @@ for r in ref:
     res.append(dict(H=H, T=T, spec=spec, error=err, launches=LL.LOG[n0:]))
     if old_row:                                             # the scoreboard harness frees both modules' per-row workspaces after a row
         from kda_b200 import arms as AR
-        for F in jit.forks():
+        for F in jit.loaded_forks():
             AR.reset_row(F)
         c = None
         torch.cuda.empty_cache()

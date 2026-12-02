@@ -603,7 +603,21 @@ HY32_HYT = 16
 HY32_DC = 32
 
 
-def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0):
+def _dd20(ch, cu, H):
+    """c20e DEDUP: src[j] per chain CTA j of a CPMAP-SF call (2N - 1 sequences [main 0..N-1 | transfer 1..N-1]; chain id = seq * H + head):
+    a transfer chain (seq s >= N) reads the records of main piece s - N + 1, same head; every other chain is its own source"""
+    nseq = len(cu) - 1
+    if nseq < 3 or nseq % 2 == 0:
+        raise ValueError(f"c20e DEDUP: CPMAP-SF needs 2N - 1 >= 3 sequences (got {nseq})")
+    N = (nseq + 1) // 2
+    pos = {c: j for j, c in enumerate(ch)}
+    src = []
+    for j, c in enumerate(ch):
+        s, h = c // H, c % H
+        src.append(pos[(s - N + 1) * H + h] if s >= N else j)
+    return src
+
+def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p41=0):
     """d32: (plan arrays, G, expt, p31, p32) of a P32_ v2 hybrid launch, or the k8 launch (p31 = p32 = 0) when routing fails
     (HY['routed'] says why).  Mirrors _hy_sched (entries built once per (key, arm, options, plan); a captured graph keeps pointing at
     its plan tensors and buffer; header and counters rewritten on every eager call, reused unchanged under capture)."""
@@ -615,7 +629,7 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0):
     rah = bool(int(p40) & 4096)        # rah RAH: records carry w; u goes to the U ring (layout + header word H_U)
     if rah and mask != 31:
         raise ValueError("rah RAH: all five instances served (P31_ mask 31)")
-    pkey = ("v2", HY["key"], p31, p32, int(p37), int(p40) & 4096, opt, soff.data_ptr(), schain.data_ptr(), sptn.data_ptr(), cu_t.data_ptr())
+    pkey = ("v2", HY["key"], p31, p32, int(p37), int(p40) & 4096, int(p41) & 8, opt, soff.data_ptr(), schain.data_ptr(), sptn.data_ptr(), cu_t.data_ptr())
     if torch.cuda.is_current_stream_capturing():
         ent = HY["bufs"].get(HY["ptr"].get(pkey))
         if ent is None:
@@ -626,7 +640,7 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0):
     # lives; a hit repeats the slow path's per-call device work (DUMP bases + header copy, counter zero: async) and nothing else.
     # HY["fast_eager"] = False restores the old path (A/B of the eager measurement); the kernel and its arguments are identical.
     fz = (soff, schain, spt0, sptn, ssrc, sdst, cu_t)
-    fk = ("fast32", HY["key"], p31, p32, int(p37), int(p40) & 4096, opt) + tuple(id(t_) for t_ in fz)
+    fk = ("fast32", HY["key"], p31, p32, int(p37), int(p40) & 4096, int(p41) & 8, opt) + tuple(id(t_) for t_ in fz)
     if HY.get("fast_eager", True):
         fe = HY.setdefault("fast", {}).get(fk)
         if fe is not None and all(a_ is b_ and a_._version == v_ for a_, b_, v_ in zip(fe["t"], fz, fe["v"])):
@@ -668,7 +682,7 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0):
         return ent["sched"] + (0, 0)
     chunks = [(t + _hp32.C - 1) // _hp32.C for t in tn[:npc]]
     lay = _hp32.layout(npc, sum(chunks) if dc else 0, rah=rah)
-    ckey = ("ent32", HY["key"], p31, p32, int(p37), int(p40) & 4096, opt, tuple(so), tuple(ch), tuple(tn), tuple(cu))
+    ckey = ("ent32", HY["key"], p31, p32, int(p37), int(p40) & 4096, int(p41) & 8, opt, tuple(so), tuple(ch), tuple(tn), tuple(cu))
     ent = HY["bufs"].get(ckey)
     if ent is None:
         rows = (lay["total"] + 639) // 640 + 1
@@ -678,12 +692,13 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0):
             buf = torch.zeros(rows, 160, dtype=torch.float32, device=dev)
             HY["bufs"][bkey] = buf
         i32 = lambda x: torch.tensor(x, dtype=torch.int32, device=dev)
-        P = _hp32.build(ch[:npc], tn[:npc], sm, mask, opt[0], opt[1], opt[2], dc=dc, min_srv=HY["min_srv"], warm=warm, rah=rah)
+        P = _hp32.build(ch[:npc], tn[:npc], sm, mask, opt[0], opt[1], opt[2], dc=dc, min_srv=HY["min_srv"], warm=warm, rah=rah,
+                         dedup=_dd20(ch[:npc], cu, H) if int(p41) & 8 else None)
         sched = (i32(P["soff"]), i32(P["schain"]), i32(P["spt0"]), i32(P["sptn"]), i32(P["ssrc"]), i32(P["sdst"]), sm, buf)
         meta = dict(nch=P["nch"], nsrv=P["nsrv"], wr=P["D"], ring=P["ring"], groups=P["groups"], dc=dc, mask=mask, mode="v2",
                     f=P["f"], served=P["served_chunks"], total=P["total_chunks"], srv_min=min(P["srv_chunks"]),
                     srv_max=max(P["srv_chunks"]), units=len(P["schain"]) - P["nch"], ring_bytes_used=P["ring_bytes_used"],
-                    layout=lay, grid=sm, warm=warm)
+                    layout=lay, grid=sm, warm=warm, dedup=P.get("dd_pairs", 0))
         ent = dict(sched=sched, p31=p31, p32=p32, meta=meta, hdr=i32(P["hdr"]),
                    bases=torch.tensor(_hp32.dump_bases(chunks, lay["K"]), dtype=torch.int64, device=dev), lay=lay)
         HY["bufs"][ckey] = ent
@@ -974,7 +989,7 @@ def _launch_forward(
             # d32: the v2 hand-off (hyplan32); routing failure drops both P31_ and P32_ (the launch is k8's)
             soff, schain, spt0, sptn, ssrc, sdst, G, expt, p31, p32 = _hy32_sched((soff, schain, spt0, sptn, ssrc, sdst), cu_t,
                                                                                   H, dev, int(p31), int(p32), bool(full_chunks), G,
-                                                                                  int(p37), int(p40))
+                                                                                  int(p37), int(p40), int(p41))
             if (int(p40) & 4096) and not int(p31):
                 # rah RAH: routing sent the launch back to k8 -> RA (a REPLAY-only body otherwise) goes too
                 p40 = 0

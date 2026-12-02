@@ -74,6 +74,14 @@ def _cpm_o16(row, h, cpm):
     return (cutlass.Int32(row >= cpm[2]) | cutlass.Int32(h >= cpm[3])) != 0
 
 
+def _dd_rid(rid, cta, hdr, cpm):
+    """c20e DEDUP: the ring id whose record SLOTS this chain CTA reads -- its source chain's (a transfer chain reads its main piece's
+    records); P41_ without bit 3: the argument unchanged"""
+    if cpm[0] & 8:
+        return rid + (hdr[HY_DDS + cta] - cta) * STAGES
+    return rid
+
+
 @dsl_user_op
 def _bulk_prefetch_l2(addr, size, *, loc=None, ip=None):
     gmem_addr = llvm.addrspacecast(
@@ -763,6 +771,8 @@ HY_CNTB = 256
 HY_CON = 128
 HY_DREG = 80            # setmaxnreg of the server dumpers (warpgroup 1 of a server CTA; 0x50 = its own role label in the SASS census)
 HY_SPF = 10             # SPF lead in server positions (two laps of the five instances)
+HY_DDS = 1024           # c20e DEDUP: header word of chain CTA j's source CTA (src[j])
+HY_DDP = 1536           # c20e DEDUP: header word of source CTA j's dependent (transfer) CTA, or -1
 
 
 @dsl_user_op
@@ -1184,7 +1194,8 @@ def _pkd(
 ):
     # c20d B1 P41_ (make_pkc20.py): CPMAP-SF 1 | CPMAP-HF 2 | O16 4; P41_ 0 == the base fork
     if cutlass.const_expr(P41_ != 0):
-        assert (P41_ & ~7) == 0 and (P41_ & 3) not in (0, 3), "P41_: exactly one of SF 1 / HF 2, optional O16 4"
+        assert all(((P41_ & ~15) == 0, (P41_ & 3) not in (0, 3), (P41_ & 8) == 0 or (P41_ & 1) != 0)), \
+            "P41_: exactly one of SF 1 / HF 2, optional O16 4, optional DEDUP 8 (SF only)"
         assert GATE2_ == 0, "P41_: the varlen route (2N - 1 or N sequences)"
         assert ((P41_ & 2) == 0 and q.shape[1] == H_) or ((P41_ & 2) != 0 and 2 * q.shape[1] == H_), "P41_: H_ = H_in (SF) / 2 H_in (HF)"
         cpm = (P41_, cutlass.Int32(q.shape[0]), cutlass.Int32(cu[1]), q.shape[1])
@@ -1794,6 +1805,13 @@ def _pkd(
         assert (P4_ & 4) == 0 and INVF == 0 and A1 == 1 and C2 == 1 and VI2 == 1 and VF1 == 0 and HOIST28 == 0 and (P4_ & 2) == 0, \
             "RAH: k8's fused prep loop, A1 / C2 / VI2 (VT probe allowed), the stage V slot loader without HOIST"
         assert STAGES == 5 and NI == 5 and I6 == 0, "RAH: five stages, instance == stage"
+    # DEDUP (P41_ bit 3): one server record feeds the main chain AND its transfer chain.  The transfer chain reads the
+    # main chain's ring slots (_dd_rid); the dumper waits both consumers' cons[slot] and releases both ready[slot] words (header H_DDP).
+    # Inert off the v2 hybrid (routing fell back to k8: every chain preps its own chunks, no ring).
+    DD41 = ((P41_ >> 3) & 1) * V32
+    if cutlass.const_expr(DD41 != 0):
+        assert all(((P41_ & 3) == 1, EA32 == 1, DC32 == 0, BR33 == 0, SEP35 == 0, GS34 == 0, SE34 == 0, RAH40 == 0, HY31 == 1,
+                    COPY31 == 0, HYT32 == 0)), "c20e DEDUP: CPMAP-SF on the k8 v2 EA hybrid (no DC / BR / SEP / GS / SE / RAH / HYT2)"
     NST = STAGES + ((P4_ >> 2) & 1) - STG40       # t9s STG: 4 or 3 stages
     SB = STAGE_BYTES - 8192 * (((P4_ & 3) + 1) >> 2) + 20480 * DSG40     # t9s DSG: + a 20 KB G / H tail per stage
     SE = SB // 2
@@ -7187,6 +7205,18 @@ def _pkd(
                                         _s4_sleep()
                                         d32v = cute.arch.make_warp_uniform(_s4_ld_acq_gpu(d32cn + cutlass.Int64(HY_CON)
                                                                                           + cutlass.Int64(4) * cutlass.Int64(d32sl)))
+                                    if cutlass.const_expr(DD41 != 0):
+                                        # c20e DEDUP: ... and the record's second consumer (the transfer chain of this main piece, if any) consumed
+                                        # record n - D: its OWN cons[slot] word (same n and slot: equal chunk counts, same J0)
+                                        d20p = cute.arch.make_warp_uniform(d32h[HY_DDP + d32j])
+                                        if d20p >= 0:
+                                            d20cn = (expt.iterator.toint() + cutlass.Int64(d32h[HY_CNT])
+                                                     + cutlass.Int64(d20p * STAGES + d32i * d32gi) * cutlass.Int64(HY_CNTB)
+                                                     + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(d32sl))
+                                            d20v = cute.arch.make_warp_uniform(_s4_ld_acq_gpu(d20cn))
+                                            while d20v < d32x - d32d + 1:
+                                                _s4_sleep()
+                                                d20v = cute.arch.make_warp_uniform(_s4_ld_acq_gpu(d20cn))
                                     if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
                                         t32y = _p31_clk()
                                         t32k = t32k + (t32y - t32x)
@@ -7272,6 +7302,13 @@ def _pkd(
                                                            + cutlass.Int64(d32j * SEP35_STRIDE + d32c) * cutlass.Int64(4), cutlass.Int32(1))
                                             else:
                                                 _s4_st_rel(d32cn + cutlass.Int64(4) * cutlass.Int64(d32sl), d32x + 1)
+                                                if cutlass.const_expr(DD41 != 0):
+                                                    # c20e DEDUP: the second consumer's ready[slot] (same wait_group 0 + proxy fence as the first)
+                                                    d21p = d32h[HY_DDP + d32j]
+                                                    if d21p >= 0:
+                                                        _s4_st_rel(expt.iterator.toint() + cutlass.Int64(d32h[HY_CNT])
+                                                                   + cutlass.Int64(d21p * STAGES + d32i * d32gi) * cutlass.Int64(HY_CNTB)
+                                                                   + cutlass.Int64(4) * cutlass.Int64(d32sl), d32x + 1)
                                         else:
                                             # d33 BR (lane 0 = the issuer of every bulk store above; its proxy fence covers them)
                                             if d33pf != 0:
@@ -7410,6 +7447,13 @@ def _pkd(
                                                            + cutlass.Int64(d32j * SEP35_STRIDE + d32c) * cutlass.Int64(4), cutlass.Int32(1))
                                             else:
                                                 _s4_st_rel(d32cn + cutlass.Int64(4) * cutlass.Int64(d32sl), d32x + 1)
+                                                if cutlass.const_expr(DD41 != 0):
+                                                    # c20e DEDUP: the second consumer's ready[slot] (same wait_group 0 + proxy fence as the first)
+                                                    d21p = d32h[HY_DDP + d32j]
+                                                    if d21p >= 0:
+                                                        _s4_st_rel(expt.iterator.toint() + cutlass.Int64(d32h[HY_CNT])
+                                                                   + cutlass.Int64(d21p * STAGES + d32i * d32gi) * cutlass.Int64(HY_CNTB)
+                                                                   + cutlass.Int64(4) * cutlass.Int64(d32sl), d32x + 1)
                                         else:
                                             # d33 BR (lane 0 = the issuer of every bulk store above; its proxy fence covers them)
                                             if d33pf != 0:
@@ -10401,7 +10445,7 @@ def _pkd(
                                             r32g = r32db + cutlass.Int64(r32j) * cutlass.Int64(STAGES * WS_REC)
                                         else:
                                             r32g = (expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
-                                                    + (cutlass.Int64(r32rid) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(WS_REC))
+                                                    + (cutlass.Int64(_dd_rid(r32rid, q31s, q31h, cpm)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(WS_REC))
                                         r32s = cutlass.Int32(arena.iterator.toint()) + inst * SB
                                         r32t = cutlass.Int32((mb + MBR_TAB + inst).toint())
                                         r32q = cutlass.Int32((mb + MBR_QK + inst).toint())
@@ -12207,7 +12251,7 @@ def _pkd(
                                         r32g = r32db + cutlass.Int64(r32j) * cutlass.Int64(STAGES * WS_REC)
                                     else:
                                         r32g = (expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
-                                                + (cutlass.Int64(r32rid) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(WS_REC))
+                                                + (cutlass.Int64(_dd_rid(r32rid, q31s, q31h, cpm)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(WS_REC))
                                     r32s = cutlass.Int32(arena.iterator.toint()) + inst * SB
                                     r32t = cutlass.Int32((mb + MBR_TAB + inst).toint())
                                     r32q = cutlass.Int32((mb + MBR_QK + inst).toint())

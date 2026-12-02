@@ -504,3 +504,125 @@ class CPHCall:
     def __call__(self):
         self.main()
         self.correct()
+
+
+# ---------------------------------------------------------------------------------------------- CP-H v0 (world cph0) and its fold layout
+def fold_inputs(torch, inp, st0, N):
+    """FOLD layout of CP-H v0 (and of the pad world, N = 1): the N main pieces (v, init h0 / 0) and the N - 1 transfer pieces (v = 0,
+    init I) of ONE sequence become head blocks of one single-sequence call [1, L, H', 128], L = T / N, H' = (2N - 1) H rounded up to a
+    multiple of 8 (pad heads are zeros).  Block b < N = main piece b, block N + p - 1 = transfer piece p.  Laid out once, outside the call."""
+    q, k, v, graw, beta, A_log, dt, cu = inp
+    T, H, dev = q.shape[1], q.shape[2], q.device
+    assert T % (64 * N) == 0, f"T {T} must split into N {N} pieces of whole 64-token windows"
+    L = T // N
+    nb = 2 * N - 1
+    Hp = -(-nb * H // 8) * 8
+    bl = [(b, False) for b in range(N)] + [(p, True) for p in range(1, N)]
+
+    def fold(x, zero_transfer=False):
+        y = torch.zeros((1, L, Hp) + tuple(x.shape[3:]), dtype=x.dtype, device=dev)
+        for b, (p, tr) in enumerate(bl):
+            if not (zero_transfer and tr):
+                y[0, :, b * H:(b + 1) * H] = x[0, p * L:(p + 1) * L]
+        return y
+    hidx = torch.arange(Hp, device=dev) % H
+    st_init = torch.zeros(1, Hp, D, D, dtype=torch.float32, device=dev)
+    st_init[0, :H] = st0.reshape(H, D, D)
+    st_init[0, N * H:nb * H] = torch.eye(D, dtype=torch.float32, device=dev)
+    return dict(q=fold(q), k=fold(k), v=fold(v, zero_transfer=True), g=fold(graw), b=fold(beta), A=A_log.reshape(H)[hidx].contiguous(),
+                dt=dt.reshape(H, D)[hidx].reshape(-1).contiguous(), cu=torch.tensor([0, L], dtype=cu.dtype, device=dev), st_init=st_init,
+                L=L, N=N, H=H, Hp=Hp, nb=nb, T=T)
+
+
+def fold_units(N, L, H, n_sm):
+    """cp_correct3f work: (p, h, tok0 absolute, x16 slot) per 64-token tile of every piece (p = 0: the zero image slot N * H)"""
+    rows = []
+    for p in range(N):
+        for h in range(H):
+            for t0 in range(p * L, (p + 1) * L, 64):
+                rows.append((p, h, t0, p * H + h if p > 0 else N * H))
+    n = len(rows)
+    G = max(1, min(n_sm, n))
+    return rows, [(i * n // G, (i + 1) * n // G) for i in range(G)]
+
+
+class Correct3F:
+    """cp_correct3f (csrc/cp_kernels38.cu): the CP v2 correction on the folded layout, reading main / transfer tiles of out_f"""
+    _mods = {}
+
+    def __init__(s, k2v):
+        s.k2v = k2v
+        tag = "n2s1x0" if k2v.arch == "sm_100a" else "n1s1x0"
+        key = (tag, k2v.arch)
+        if key not in Correct3F._mods:
+            cu = k2v.cu
+            mod, f = ctypes.c_void_p(), ctypes.c_void_p()
+            assert cu.cuModuleLoadData(ctypes.byref(mod), ctypes.c_char_p((CUBIN / f"cp38_{tag}_{k2v.arch}.cubin").read_bytes())) == 0
+            assert cu.cuModuleGetFunction(ctypes.byref(f), mod, b"cp_correct3f") == 0
+            smem = 2 * VARIANTS[tag]["CNST"] * (64 * DK * 2) + VARIANTS[tag]["XBUF"] * X16E * 2 + 256
+            assert cu.cuFuncSetAttribute(f, 8, ctypes.c_int(smem)) == 0
+            Correct3F._mods[key] = (mod, f, smem)
+        s.mod, s.fn, s.smem = Correct3F._mods[key]
+
+    def __call__(s, out_f, out_user, x16, units, ranges, H, L, N, stream):
+        k = s.k2v
+        k._raw(s.fn, ranges.shape[0], 160, s.smem, [k.bf16_map(out_f, 64), k.bf16_map(out_f, 64), k.bf16_map(out_user, 16), x16, units,
+                                                    ranges, H, L, N], stream)
+
+
+class CPH0Call:
+    """CP-H v0 (FOLD) on one (T, H) call: one persistent hybrid call over the (2N - 1) H folded head blocks -> CP v2 compose (cp_compose2)
+    -> folded correction (cp_correct3f) into the user output.  The folded inputs are laid out once at construction (the measured arm did
+    the same: v0's re-layout is outside the call) and the servers compute the transfer pieces' records again (2x prep).
+    out [1, T, H, 128] bf16; st [1, H, 128, 128] fp32"""
+
+    def __init__(self, torch, F, a, inp, st0, T, h0=True, n_sm=148):
+        self.torch, self.F, self.a = torch, F, a
+        q = inp[0]
+        H, dev = q.shape[2], q.device
+        N = a["N"]
+        s0 = st0 if (st0 is not None and h0) else torch.zeros(1, H, D, D, dtype=torch.float32, device=dev)
+        self.lay = lay = fold_inputs(torch, inp, s0, N)
+        self.k2v = CPKernels2(a["tag"] if a["tag"] != "n2s1x0" else None)
+        self.L = Layout(N, H)
+        self.ws_c = torch.zeros(self.L.total, dtype=torch.float32, device=dev)
+        slot = self.L.slot
+        self.pool_c = self.ws_c[:(2 * N - 1) * slot].view(2 * N - 1, H, D, D)
+        self.fin_ws = self.ws_c[self.L.fin:self.L.fin + slot].view(H, D, D)
+        progs, self.prog_info = best_program(N, H, n_sm, fin=True, mode="auto", h16=True)
+        t, self.max_ops = _pack(progs)
+        self.prog = t.to(dev)
+        self.x16 = torch.zeros((N * H + 1) * X16E, dtype=torch.float16, device=dev)
+        rows, rng = fold_units(N, lay["L"], H, n_sm)
+        self.units = torch.tensor(rows, dtype=torch.int32, device=dev).contiguous()
+        self.ranges = torch.tensor(rng, dtype=torch.int32, device=dev).contiguous()
+        self.c3f = Correct3F(self.k2v)
+        self.st_w = lay["st_init"].clone()
+        self.out_f = torch.zeros(1, lay["L"], lay["Hp"], DK, dtype=torch.bfloat16, device=dev)
+        self.out = torch.zeros(1, T, H, DK, dtype=torch.bfloat16, device=dev)
+        self.fin = torch.zeros(H, D, D, dtype=torch.float32, device=dev)
+        self.st = self.fin.view(1, H, D, D)
+        from flashinfer.kda_prefill import RecurrentKDAPrefillWorkspace
+        self.ws = RecurrentKDAPrefillWorkspace(dev)
+
+    def main(self):
+        import flashinfer
+        from .route import swapped
+        lay, N, H = self.lay, self.a["N"], self.lay["H"]
+        self.st_w.copy_(lay["st_init"])
+        with AR.knobs(self.F, self.a), swapped(self.F):
+            flashinfer.recurrent_kda(lay["q"], lay["k"], lay["v"], lay["g"], lay["b"], A_log=lay["A"], dt_bias=lay["dt"],
+                                     use_qk_l2norm_in_kernel=True, use_gate_in_kernel=True, lower_bound=LB, initial_state=self.st_w,
+                                     output_final_state=False, beta_is_logit=True, cu_seqlens=lay["cu"], output=self.out_f,
+                                     backend="cute-dsl-persistent", prefill_workspace=self.ws)
+        self.pool_c.copy_(self.st_w[0, :(2 * N - 1) * H].view(2 * N - 1, H, D, D))
+
+    def correct(self):
+        s = self.torch.cuda.current_stream().cuda_stream
+        self.k2v.compose(self.ws_c, self.prog, self.max_ops, s, h16=self.x16)
+        self.fin.copy_(self.fin_ws)
+        self.c3f(self.out_f, self.out, self.x16, self.units, self.ranges, self.lay["H"], self.lay["L"], self.a["N"], s)
+
+    def __call__(self):
+        self.main()
+        self.correct()

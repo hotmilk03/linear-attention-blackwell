@@ -114,7 +114,7 @@ def main():
         if fo:
             fo.write(json.dumps(rec) + "\n")
             fo.flush()
-        for F in jit.forks():
+        for F in jit.loaded_forks():
             AR.reset_row(F)
 
 

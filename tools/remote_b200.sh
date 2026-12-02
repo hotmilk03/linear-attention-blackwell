@@ -3,6 +3,8 @@
 #   A: time + output digest of all routed cells (bench/run.py --no-prec), smallest first;
 #   B (PREC=1, default): the same with FP64 precision and prec_match against the scoreboard runs (bench/reference_prec.json), until the deadline;
 #   S (SOTA=1, default; SOTA_CELLS=H1:65536,.. limits the cells): TIRx install, each cell's best SOTA (bench/sota_run.py, then --k32), and the same-box ratio table.
+#   L (ABL=1, default off; ABL_ROWS=1x8192:8,.. limits the rows): the ablation ladders (bench/ablation.py) with kda-b200/stage/kda_b200_abl_cache.tgz
+#     (tools/precompile.py --cells=abl) installed too; tirx rows' SOTA from a --sota-only run in the TIRx env (when S installed it), k32 rows' from S2.
 # Precompiled CuTe cache expected at kda-b200/stage/kda_b200_cache.tgz (tools/precompile.py on any GPU with CUTE_DSL_ARCH=sm_100a).
 set -u
 cd /root/fq
@@ -79,6 +81,20 @@ if [ "${SOTA:-1}" = 1 ] && [ "$(left)" -gt 240 ]; then
     grp_timeout $(( $(left) - 60 )) "$OUT/e2e_sota_k32.log" $PYF -u bench/sota_run.py --k32 --order cost ${SOTA_CELLS:+--cells $SOTA_CELLS} --no-prec --out "$OUT/e2e_sota_k32.jsonl" --deadline $(( END - 75 ))
     $PYF bench/sota_run.py --ratio "$OUT/e2e_time.jsonl" "$OUT/e2e_sota.jsonl" "$OUT/e2e_sota_tirx.jsonl" "$OUT/e2e_sota_k32.jsonl" > "$OUT/e2e_ratio.txt" 2>&1
     cat "$OUT/e2e_ratio.txt"
+fi
+if [ "${ABL:-0}" = 1 ] && [ "$(left)" -gt 120 ]; then
+    CA=$K/stage/kda_b200_abl_cache.tgz
+    [ -f $CA ] || echo "   !! no $CA: the ladder arms outside the routed cells compile on first use"
+    if [ -d /root/tirx ]; then
+        phase "L0 tirx SOTA of the ladder rows"
+        ( export PY=$PYF TIRX_HOME=/root/tirx; source $K/sota/install_tirx.sh; tirx_env
+          grp_timeout $(( $(left) / 4 )) "$OUT/e2e_abl_sota_tirx.log" $PYF -u bench/ablation.py --sota-only --sota-arm tirx --no-prec \
+              ${ABL_ROWS:+--rows "$ABL_ROWS"} --out "$OUT/e2e_abl_sota_tirx.jsonl" )
+    fi
+    phase "L ablation ladders"
+    grp_timeout $(( $(left) - 60 )) "$OUT/e2e_abl.log" $PYF -u bench/ablation.py --cache $C${CA:+,$CA} ${ABL_ROWS:+--rows "$ABL_ROWS"} \
+        --sota "$OUT/e2e_abl_sota_tirx.jsonl" "$OUT/e2e_sota_k32.jsonl" --out "$OUT/e2e_abl.jsonl" --deadline $(( END - 90 ))
+    grep "^ROW\|Traceback" "$OUT/e2e_abl.log" | tail -10
 fi
 phase "C summary"
 $PYF - "$OUT/e2e_time.jsonl" "$OUT/e2e_prec.jsonl" > "$OUT/e2e_summary.txt" 2>&1 <<'PYEOF'

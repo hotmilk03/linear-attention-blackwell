@@ -22,6 +22,8 @@ B200_SMS = 148
 CUR = {"arm": None, "wd": None}
 CACHE_EV = []
 MODULES = (("kda_b200_persistent", "kda_b200.persistent.forward"), ("kda_b200_persistent_cph", "kda_b200.persistent_cph.forward"))
+GENERATORS = {"persistent": "kda_b200.persistent.forward", "persistent_cph": "kda_b200.persistent_cph.forward"}   # arms.json "module" -> forward module
+_HOOK = {"args": None}
 BOX_PINS = {"flashinfer-python": "0.7.2.post1", "nvidia-cutlass-dsl": "4.8.1", "nvidia-cutlass-dsl-libs-base": "4.8.1",
             "nvidia-cutlass-dsl-libs-core": "4.8.1", "nvidia-cutlass-dsl-libs-cu13": "4.8.1", "apache-tvm-ffi": "0.1.15.post1"}
 
@@ -74,10 +76,26 @@ def install():
 
 
 def forks():
-    """the two generator forward modules (imported lazily: they import torch / cutlass)"""
+    """the two main generator forward modules (imported lazily: they import torch / cutlass)"""
     from .persistent import forward as F
     from .persistent_cph import forward as FC
     return F, FC
+
+
+def generator(name):
+    """the forward module of generator `name` (arms.json "module"); a module imported on first use gets the build hook
+    install_hook set up (same mode)"""
+    import importlib
+    m = importlib.import_module(GENERATORS[name])
+    if _HOOK["args"] is not None and not getattr(m, "_kda_hooked", False):
+        install_hook(_HOOK["args"][0], [m], _HOOK["args"][1])
+    return m
+
+
+def loaded_forks():
+    """every generator forward module imported so far (for per-row workspace resets)"""
+    import sys
+    return [sys.modules[m] for m in GENERATORS.values() if m in sys.modules]
 
 
 def dsl_flavor():
@@ -152,8 +170,10 @@ def install_hook(mode="run", mods=None, compile_budget=120):
         ev.update(s=round(time.time() - t0, 2))
         CACHE_EV.append(ev)
         return fn
+    _HOOK["args"] = (mode, compile_budget)
     for m in (mods if mods is not None else forks()):
         m.build_and_load_cute_dsl_kernel = hook
+        m._kda_hooked = True
 
 
 def spoof_b200():
@@ -209,8 +229,11 @@ def cache_install(tgz):
     for n in BOX_PINS:
         if dv.get(n) != mv.get(n):
             bad.append(f"{n} {dv.get(n)} != manifest {mv.get(n)}")
-    stamped = {}
+    stamped, absent = {}, []
     for name, modname in MODULES:
+        if name not in man["modules"]:                   # a tarball packed before this generator existed: its kernels compile on use
+            absent.append(name)
+            continue
         pymod = importlib.import_module(modname)
         shas, files = source_shas(pymod)
         if shas != man["modules"][name]["sources"]:
@@ -230,13 +253,13 @@ def cache_install(tgz):
         meta = {"arch": arch, "cute_dsl_version": CDC._get_cute_dsl_version(), "source_sha256": CDC._hash_source_files(tuple(files))}
         (dst / "meta.json").write_text(json.dumps(meta, indent=2))
     rec.update(installed=True, objects=n, jit_dir=str(JE.FLASHINFER_JIT_DIR), manifest_kernels=len(man.get("kernels", [])), sha=sha,
-               box_dsl=CDC._get_cute_dsl_version(), flavor=fl, versions=dv)
+               box_dsl=CDC._get_cute_dsl_version(), flavor=fl, versions=dv, modules_absent=absent)
     marker.write_text(json.dumps({k: rec[k] for k in ("installed", "objects", "jit_dir", "manifest_kernels", "sha")}))
     return rec
 
 
 def cache_pack(stage, out_tgz, kernels):
-    """precompile side: the two module dirs + manifest.json (imported versions, arch, flavour, source shas, kernel list) -> tgz"""
+    """precompile side: the generator module dirs + manifest.json (imported versions, arch, flavour, source shas, kernel list) -> tgz"""
     import importlib
     import flashinfer.jit.cute_dsl_core as CDC
     import flashinfer.jit.env as JE

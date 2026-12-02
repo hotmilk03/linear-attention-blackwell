@@ -1,0 +1,27 @@
+{
+ "note": "The levers of the ablation ladders (bench/ladders.json) as edits of an arm (arms.json entry). arms.with_levers(spec, **{lever: on/off}) applies them. Kinds: bits = knob-word bits set when on, cleared when off (per generator when the encoding differs); value = a knob word / hy / arm field set to a number; field = an arm field of a world (CP / PH / CP-H back end). xb is not a lever: with_levers derives it (p33 bit 0 = the record split a hybrid needs when the chain lacks C2 + A1). Levers marked world_only cannot be added to an arm of another world: the ladder step that adds them changes the world (ladders.json flags it).",
+ "levers": {
+  "f": {"kind": "value", "doc": "hybrid fraction f = r / 5: the chunk preps of r of every 5 chunks run on idle-SM servers (records through the v2 L2 ring). r 0 = fused persistent (p31 = p32 = 0); r 1-5: p31 = 1 | (2^r - 1) << 2, p32 = 15 (V2 | EP | EA | MAP)", "values": "0..5"},
+  "k5g": {"kind": "bits", "doc": "chain tuning k5g: GPERM / PROBE / ROT / RESTC / BREG", "bits": {"p2": [1], "p3": [0, 1, 3, 4]}},
+  "sa_bf": {"kind": "bits", "doc": "chain tuning SA / BF (k5g_sb = k5g + SA / BF)", "bits": {"p21": [0, 1]}},
+  "dk_c2a1": {"kind": "bits", "doc": "chain tuning DK + A2 / C2 / A1 (k6; C2 + A1 = k8's record split, so the hybrid needs no XB)", "bits": {"p21": [2], "p23": [1, 2, 3]}},
+  "waits": {"kind": "bits", "doc": "chain waits VT / VI2 / QW / TW / RU (k8 without GPF)", "bits": {"p25": [0, 1, 3, 4, 5]}},
+  "gpf": {"kind": "bits", "doc": "GPF: the gate prefetch (k8 = waits + GPF; the f = 1 arms run k8 with GPF off, 'n' in the arm name)", "bits": {"p25": [6]}},
+  "mr": {"kind": "bits", "doc": "MR: merged record fence (ring knob, 'r' in the arm name)", "bits": {"p33": [1]}},
+  "ws1": {"kind": "bits", "doc": "WS1: warm start J0 = 1 (the chain CTA preps its first chunk itself, 'q1')", "bits": {"p37": [0, 1]}},
+  "ra": {"kind": "bits", "doc": "RA (RAH): the servers make u and w, the chain runs the RA step. The encoding differs per generator", "bits": {"persistent": {"p40": [11, 31]}, "persistent_cph": {"p40": [11, 12]}}, "hy_on": {"persistent": {"srv_cap": 0, "si": false}}},
+  "wtm_e": {"kind": "bits", "doc": "WTM + E: start-up stagger (WST / SST) + the early VFULL wait, with the server ramp 3; needs RA on persistent", "bits": {"persistent": {"p37": [15, 17, 22]}}, "hy_on": {"persistent": {"ramp": 3}}, "hy_off": {"persistent": {"ramp": 0}}},
+  "lz": {"kind": "bits", "doc": "lz frame (lzf5dx): lazy decay -- the chain's decay RMW only on rebase chunks (LZC), server window exchange + frame scaling (LZS), dense record (LZD), image hand-off first (HSI); needs RA on persistent", "bits": {"persistent": {"p42": [27, 28, 39, 42]}}},
+  "srqh": {"kind": "bits", "doc": "SRQH: server-CTA register budget (SRG) + decoration unrolled x2 (SVQ) + u / w A fragments hoisted (SVH)", "bits": {"persistent": {"p42": [57, 59, 60]}}},
+  "slots": {"kind": "value", "doc": "W: record ring slots per chain ('_w<W>' in the arm name)", "hy": "slots", "values": "1..8"},
+  "cp": {"kind": "world", "world_only": true, "doc": "CP: N pieces of the sequence as parallel chains + a compose / correction back end (world cp: cp2 for N = 2, r5a for N > 2 -- 'sf' specs)"},
+  "cph": {"kind": "world", "world_only": true, "doc": "CP-H: N pieces as extra kernel heads of one persistent call (world cph0 = v0 FOLD: 2N - 1 head blocks; world cph = v1: CPMAP + O16, HF = 2H kernel heads below H 8)"},
+  "pad": {"kind": "world", "world_only": true, "doc": "pad: H not divisible by 8 padded with zero heads to a multiple of 8, one persistent call"},
+  "ph": {"kind": "world", "world_only": true, "doc": "PH: pieces as heads for H <= 4 (equal or unequal 'u' pieces) + the r5a back end"},
+  "cf": {"kind": "field", "world_only": true, "doc": "CP-H v1: compose fused into the correction (v1a; off = v1anf, a separate compose launch)", "field": "cf"},
+  "dedup": {"kind": "bits", "world_only": true, "doc": "DEDUP: one server record feeds a piece's main and transfer chains. CP-H v1: p41 bit 3 on persistent_cph (v1d; compiled out when off); CP: P42 bit 73 CPD", "bits": {"persistent_cph": {"p41": [3]}, "persistent": {"p42": [73]}}},
+  "frame_off": {"kind": "field", "world_only": true, "doc": "sf: the lz frame off on the CP pieces ('onF': lz bits cleared, frame_off true)", "field": "frame_off", "also": {"lz": false}},
+  "fstep": {"kind": "field", "world_only": true, "doc": "PH / r5a back end compose: FSTEP 2 = sequential compose, 4 = TF32 tensor-core compose", "field": "fstep"},
+  "N": {"kind": "field", "world_only": true, "doc": "CP / CP-H / PH pieces per sequence", "field": "N"}
+ }
+}

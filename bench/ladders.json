@@ -1,0 +1,741 @@
+{
+ "note": "The ablation ladders: per row (lens, H, h0) the steps from a baseline to today's routed arm. levers = what the step changes vs the previous step (or vs `vs`), names from kda_b200/levers.json (generator = the forward module changes); single = exactly one lever; jump = a step that changes several levers at once (named). denominator = the FP64 precision reference (k8; the padded x4mq1_w2 on H4), ctrl = a second instance of the baseline arm timed in the same rounds (drift check). sota = the row's SOTA arm (bench/sota_run.py names). bench/ablation.py runs them; bench/ablation_reference.json holds the old measured numbers.",
+ "rows": [
+  {
+   "row": "1x8192:32",
+   "lens": [
+    8192
+   ],
+   "H": 32,
+   "h0": "random",
+   "sota": "tirx",
+   "steps": [
+    {
+     "spec": "route:s5m_w3",
+     "step": "baseline: stock-chain hybrid, f = 1 (TIRx's split)",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "route:g5m_w3",
+     "step": "+ k5g (GPERM / PROBE / ROT / RESTC / BREG)",
+     "levers": {
+      "k5g": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:d5m_w3",
+     "step": "+ SA / BF (= k5g_sb)",
+     "levers": {
+      "sa_bf": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:e5m_w3",
+     "step": "+ DK + A2 / C2 / A1 (= k6)",
+     "levers": {
+      "dk_c2a1": true
+     },
+     "single": true,
+     "note": "xb follows (the k6 chain carries C2 + A1)"
+    },
+    {
+     "spec": "route:x5mn_w3",
+     "step": "+ waits VT / VI2 / QW / TW / RU (= k8, GPF off at f = 1)",
+     "levers": {
+      "waits": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rn_w3",
+     "step": "+ MR (merged record fence)",
+     "levers": {
+      "mr": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3",
+     "step": "+ WS1",
+     "levers": {
+      "ws1": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3",
+     "step": "+ RA (servers make u, w)",
+     "levers": {
+      "ra": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "+ WTM + E (start-up stagger, early VFULL wait, ramp 3)",
+     "levers": {
+      "wtm_e": true,
+      "generator": "persistent"
+     },
+     "single": false,
+     "note": "the step also changes the generator: RA re-encoded (p40 bit 12 -> 31) on the current generator, hy srv_cap / si set; the chain-legs row separates the two"
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "+ lz frame, W 3 -> 4",
+     "levers": {
+      "lz": true,
+      "slots": 4
+     },
+     "single": false,
+     "note": "lz frame (lazy decay, dense record, image hand-off first) and one more ring slot, measured together"
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "+ SRQH (server register budget, unrolled decoration, hoisted u / w fragments) = routed",
+     "levers": {
+      "srqh": true
+     },
+     "single": true
+    }
+   ],
+   "ctrl": "route:stk",
+   "denominator": "route:k8"
+  },
+  {
+   "row": "1x8192:16",
+   "lens": [
+    8192
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "frost",
+   "steps": [
+    {
+     "spec": "route:stk",
+     "step": "baseline: stock fused persistent (f = 0)",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "route:s5m_w3",
+     "step": "f 0 -> 1 (stock-chain hybrid)",
+     "levers": {
+      "f": 5,
+      "slots": 3
+     },
+     "single": true,
+     "note": "W is inert at f = 0"
+    },
+    {
+     "spec": "route:g5m_w3",
+     "step": "+ k5g (GPERM / PROBE / ROT / RESTC / BREG)",
+     "levers": {
+      "k5g": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:d5m_w3",
+     "step": "+ SA / BF (= k5g_sb)",
+     "levers": {
+      "sa_bf": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:e5m_w3",
+     "step": "+ DK + A2 / C2 / A1 (= k6)",
+     "levers": {
+      "dk_c2a1": true
+     },
+     "single": true,
+     "note": "xb follows (the k6 chain carries C2 + A1)"
+    },
+    {
+     "spec": "route:x5mn_w3",
+     "step": "+ waits VT / VI2 / QW / TW / RU (= k8, GPF off at f = 1)",
+     "levers": {
+      "waits": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rn_w3",
+     "step": "+ MR",
+     "levers": {
+      "mr": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3",
+     "step": "+ WS1",
+     "levers": {
+      "ws1": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3",
+     "step": "+ RA",
+     "levers": {
+      "ra": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "+ WTM + E (start-up stagger, early VFULL wait, ramp 3)",
+     "levers": {
+      "wtm_e": true,
+      "generator": "persistent"
+     },
+     "single": false,
+     "note": "the step also changes the generator: RA re-encoded (p40 bit 12 -> 31) on the current generator, hy srv_cap / si set; the chain-legs row separates the two"
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "+ lz frame, W 3 -> 4",
+     "levers": {
+      "lz": true,
+      "slots": 4
+     },
+     "single": false,
+     "note": "lz frame (lazy decay, dense record, image hand-off first) and one more ring slot, measured together"
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "CP N = 2 (+ SRQH, + DEDUP) = routed",
+     "levers": {
+      "cp": true,
+      "N": 2,
+      "srqh": true,
+      "dedup": true
+     },
+     "single": false,
+     "jump": "world route -> cp (N 2, cp2 back end); SRQH and CPD DEDUP come with it"
+    }
+   ],
+   "ctrl": "route:stk",
+   "denominator": "route:k8"
+  },
+  {
+   "row": "1x8192:8",
+   "lens": [
+    8192
+   ],
+   "H": 8,
+   "h0": "random",
+   "sota": "frost",
+   "steps": [
+    {
+     "spec": "route:stk",
+     "step": "baseline: stock fused persistent (f = 0)",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "route:s4m_w2",
+     "step": "f 0 -> 0.8 (stock chain; the CP-H hybrid's f)",
+     "levers": {
+      "f": 4
+     },
+     "single": true
+    },
+    {
+     "spec": "route:g4m_w2",
+     "step": "+ k5g (GPERM / PROBE / ROT / RESTC / BREG)",
+     "levers": {
+      "k5g": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:d4m_w2",
+     "step": "+ SA / BF (= k5g_sb)",
+     "levers": {
+      "sa_bf": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:e4m_w2",
+     "step": "+ DK + A2 / C2 / A1 (= k6)",
+     "levers": {
+      "dk_c2a1": true
+     },
+     "single": true,
+     "note": "xb follows (the k6 chain carries C2 + A1)"
+    },
+    {
+     "spec": "route:x4m_w2",
+     "step": "+ waits + GPF (= k8)",
+     "levers": {
+      "waits": true,
+      "gpf": true
+     },
+     "single": false,
+     "note": "two levers measured as one step (k8's chain set)"
+    },
+    {
+     "spec": "route:x4mq1_w2",
+     "step": "+ WS1",
+     "levers": {
+      "ws1": true
+     },
+     "single": true
+    },
+    {
+     "spec": "cph0:x4mq1_w2@4",
+     "step": "CP-H v0 (FOLD: 2N - 1 head blocks, CP v2 compose + folded correction), N 4",
+     "levers": {
+      "cph": true,
+      "N": 4
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1a_x4mq1_w2@4",
+     "step": "CP-H v1a (CPMAP + O16 + compose fused into the correction)",
+     "levers": {
+      "cph": "v1",
+      "cf": true
+     },
+     "single": false,
+     "jump": "the CP-H layout v0 -> v1 (CPMAP + O16, p41 5) and the fused compose"
+    },
+    {
+     "spec": "cph:v1anf_x4mq1_w2@4",
+     "step": "v1anf (separate compose launch)",
+     "levers": {
+      "cf": false
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1d_x4mq1_w2@4",
+     "step": "side step: v1a + DEDUP (one record feeds main + transfer)",
+     "levers": {
+      "dedup": true
+     },
+     "single": true,
+     "note": "compared with v1a (the ladder continues from v1anf)",
+     "vs": "cph:v1a_x4mq1_w2@4"
+    },
+    {
+     "spec": "sf:4:on:p3x",
+     "step": "the current CP arm: sf N 4 (r5a fused back end, p3 + XH) on RA + WTM / E + lz frame + SRQH + CPD",
+     "levers": {
+      "generator": "persistent",
+      "cp": true,
+      "N": 4,
+      "ra": true,
+      "wtm_e": true,
+      "lz": true,
+      "srqh": true,
+      "dedup": true,
+      "f": 5,
+      "gpf": false,
+      "slots": 4
+     },
+     "single": false,
+     "vs": "cph:v1anf_x4mq1_w2@4",
+     "jump": "generator persistent_cph -> persistent; world cph -> cp (sf N 4, r5a back end with p3 + XH); RA + WTM / E; lz frame; SRQH; CPD DEDUP; f 0.8 -> 1 with GPF off; W 2 -> 4"
+    },
+    {
+     "spec": "sf:4:onF:p3x",
+     "step": "lz frame off on the CP pieces = routed",
+     "levers": {
+      "frame_off": true
+     },
+     "single": true
+    }
+   ],
+   "ctrl": "route:stk",
+   "denominator": "route:k8"
+  },
+  {
+   "row": "1x8192:96",
+   "lens": [
+    8192
+   ],
+   "H": 96,
+   "h0": "random",
+   "sota": "tirx",
+   "steps": [
+    {
+     "spec": "route:s5m_w2",
+     "step": "baseline: stock-chain hybrid, f = 1 (all prep on idle-SM servers; TIRx's split)",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "route:s2m_w2",
+     "step": "f 1 -> 0.4 (stock chain)",
+     "levers": {
+      "f": 2
+     },
+     "single": true
+    },
+    {
+     "spec": "route:g2m_w2",
+     "step": "+ k5g (GPERM / PROBE / ROT / RESTC / BREG)",
+     "levers": {
+      "k5g": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:d2m_w2",
+     "step": "+ SA / BF (= k5g_sb)",
+     "levers": {
+      "sa_bf": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:e2m_w2",
+     "step": "+ DK + A2 / C2 / A1 (= k6)",
+     "levers": {
+      "dk_c2a1": true
+     },
+     "single": true,
+     "note": "xb follows (the k6 chain carries C2 + A1)"
+    },
+    {
+     "spec": "route:x2m_w2",
+     "step": "+ waits + GPF (= k8)",
+     "levers": {
+      "waits": true,
+      "gpf": true
+     },
+     "single": false,
+     "note": "two levers measured as one step (k8's chain set)"
+    },
+    {
+     "spec": "route:x2mq1_w2",
+     "step": "+ WS1 = routed",
+     "levers": {
+      "ws1": true
+     },
+     "single": true
+    }
+   ],
+   "ctrl": "route:stk",
+   "denominator": "route:k8"
+  },
+  {
+   "row": "1x32768:8",
+   "lens": [
+    32768
+   ],
+   "H": 8,
+   "h0": "random",
+   "sota": "frost_k32",
+   "steps": [
+    {
+     "spec": "route:stk",
+     "step": "baseline: stock fused persistent (f = 0)",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "route:s4m_w2",
+     "step": "f 0 -> 0.8 (stock chain)",
+     "levers": {
+      "f": 4
+     },
+     "single": true
+    },
+    {
+     "spec": "route:g4m_w2",
+     "step": "+ k5g (GPERM / PROBE / ROT / RESTC / BREG)",
+     "levers": {
+      "k5g": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:d4m_w2",
+     "step": "+ SA / BF (= k5g_sb)",
+     "levers": {
+      "sa_bf": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:e4m_w2",
+     "step": "+ DK + A2 / C2 / A1 (= k6)",
+     "levers": {
+      "dk_c2a1": true
+     },
+     "single": true,
+     "note": "xb follows (the k6 chain carries C2 + A1)"
+    },
+    {
+     "spec": "route:x4m_w2",
+     "step": "+ waits + GPF (= k8)",
+     "levers": {
+      "waits": true,
+      "gpf": true
+     },
+     "single": false,
+     "note": "two levers measured as one step (k8's chain set)"
+    },
+    {
+     "spec": "route:x4mq1_w2",
+     "step": "+ WS1",
+     "levers": {
+      "ws1": true
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:4:on:base",
+     "step": "the current CP arm: sf N 4 (r5a fused back end) on RA + WTM / E + lz frame + SRQH + CPD = routed",
+     "levers": {
+      "generator": "persistent",
+      "cp": true,
+      "N": 4,
+      "ra": true,
+      "wtm_e": true,
+      "lz": true,
+      "srqh": true,
+      "dedup": true,
+      "f": 5,
+      "gpf": false,
+      "slots": 4
+     },
+     "single": false,
+     "jump": "generator persistent_cph -> persistent; world route -> cp (sf N 4, r5a back end); RA + WTM / E; lz frame; SRQH; CPD DEDUP; f 0.8 -> 1 with GPF off; W 2 -> 4"
+    }
+   ],
+   "ctrl": "route:stk",
+   "denominator": "route:k8"
+  },
+  {
+   "row": "1x32768:4",
+   "lens": [
+    32768
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "frost_k32",
+   "ctrl": "pad:x4mq1_w2",
+   "steps": [
+    {
+     "spec": "pad:x4mq1_w2",
+     "step": "baseline: the H8 arm x4mq1_w2 on the H4 row padded to H 8",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "cph:v1a_x5rnq1_w3@4",
+     "step": "CP-H v1a HF (2H kernel heads), N 4 (fused compose)",
+     "levers": {
+      "cph": "v1",
+      "N": 4,
+      "cf": true,
+      "f": 5,
+      "gpf": false,
+      "mr": true,
+      "slots": 3
+     },
+     "single": false,
+     "jump": "world pad -> cph (v1a, HF, N 4); the hybrid by chain count: f 0.8 -> 1 (GPF off), MR, W 3"
+    },
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "CP-H v1anf HF, N 6",
+     "levers": {
+      "cf": false,
+      "N": 6,
+      "mr": false,
+      "slots": 2
+     },
+     "single": false,
+     "note": "separate compose, more pieces, hybrid by chain count"
+    },
+    {
+     "spec": "cph:v1anf_x4mq1_w2@8",
+     "step": "CP-H v1anf HF, N 8",
+     "levers": {
+      "N": 8,
+      "f": 4,
+      "gpf": true
+     },
+     "single": false,
+     "note": "more pieces, hybrid by chain count"
+    },
+    {
+     "spec": "ph:6u:1:2:1:il",
+     "step": "PH: 6 unequal pieces as heads on RA + WTM / E + lz frame (r5a back end, sequential compose)",
+     "levers": {
+      "generator": "persistent",
+      "ph": true,
+      "N": 6,
+      "ra": true,
+      "wtm_e": true,
+      "lz": true,
+      "f": 5,
+      "gpf": false,
+      "mr": true,
+      "slots": 4
+     },
+     "single": false,
+     "jump": "generator persistent_cph -> persistent; world cph -> ph (6 unequal pieces, PH DEDUP, XH, il order); RA + WTM / E; lz frame; f 0.8 -> 1 with GPF off; MR; W 2 -> 4"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il",
+     "step": "+ TF32 tensor-core compose (FSTEP 4) = routed",
+     "levers": {
+      "fstep": 4
+     },
+     "single": true
+    }
+   ],
+   "denominator": "pad:x4mq1_w2"
+  },
+  {
+   "row": "1x32768:96",
+   "lens": [
+    32768
+   ],
+   "H": 96,
+   "h0": "random",
+   "sota": "inst",
+   "steps": [
+    {
+     "spec": "route:stk",
+     "step": "baseline: stock fused persistent (f = 0) = inst bitwise",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "route:s2m_w2",
+     "step": "f 0 -> 0.4 (stock chain)",
+     "levers": {
+      "f": 2
+     },
+     "single": true
+    },
+    {
+     "spec": "route:g2m_w2",
+     "step": "+ k5g (GPERM / PROBE / ROT / RESTC / BREG)",
+     "levers": {
+      "k5g": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:d2m_w2",
+     "step": "+ SA / BF (= k5g_sb)",
+     "levers": {
+      "sa_bf": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:e2m_w2",
+     "step": "+ DK + A2 / C2 / A1 (= k6)",
+     "levers": {
+      "dk_c2a1": true
+     },
+     "single": true,
+     "note": "xb follows (the k6 chain carries C2 + A1)"
+    },
+    {
+     "spec": "route:x2m_w2",
+     "step": "+ waits + GPF (= k8)",
+     "levers": {
+      "waits": true,
+      "gpf": true
+     },
+     "single": false,
+     "note": "two levers measured as one step (k8's chain set)"
+    },
+    {
+     "spec": "route:x2mq1_w2",
+     "step": "+ WS1 (warm start J0 = 1) = routed",
+     "levers": {
+      "ws1": true
+     },
+     "single": true
+    }
+   ],
+   "ctrl": "route:stk",
+   "denominator": "route:k8"
+  },
+  {
+   "row": "1x8192:32 chain legs",
+   "lens": [
+    8192
+   ],
+   "H": 32,
+   "h0": "random",
+   "sota": "tirx",
+   "steps": [
+    {
+     "spec": "route:s5m_w3",
+     "step": "baseline: stock-chain hybrid, f = 1",
+     "levers": {},
+     "single": true
+    },
+    {
+     "spec": "route:x5mn_w3",
+     "step": "tuned k8 chain (k5g, SA / BF, DK + A2 / C2 / A1, waits)",
+     "levers": {
+      "k5g": true,
+      "sa_bf": true,
+      "dk_c2a1": true,
+      "waits": true
+     },
+     "single": false,
+     "note": "the tuning steps of the 1x8192:32 row in one"
+    },
+    {
+     "spec": "route:x5rnq1_w3",
+     "step": "+ MR + WS1",
+     "levers": {
+      "mr": true,
+      "ws1": true
+     },
+     "single": false
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@persistent",
+     "step": "+ RA on the current generator",
+     "levers": {
+      "ra": true,
+      "generator": "persistent"
+     },
+     "single": false,
+     "note": "RA's encoding exists on the current generator only from here; the chain steps before run on persistent_cph"
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "+ WTM + E",
+     "levers": {
+      "wtm_e": true
+     },
+     "single": true
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "+ lz frame, W 3 -> 4",
+     "levers": {
+      "lz": true,
+      "slots": 4
+     },
+     "single": false
+    }
+   ],
+   "ctrl": "route:stk",
+   "denominator": "route:k8"
+  }
+ ]
+}

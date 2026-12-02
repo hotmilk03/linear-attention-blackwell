@@ -16,7 +16,11 @@ What changes against d31 (hyplan.py, which stays the plan of the P31_-only arms)
   * DC (decoupled oracle): chains replay the DUMP records (no ready poll, no consumed), servers compute + store without waiting
 Header words (int32, at HDR_OFF bytes of expt): d31's MAGIC .. NUNIT, then NG 9, GI 10, RM 11, RI 12, DC 13; POFF 64 + s.
 Layout: identical to hyplan.layout (same WR_MAX / CNTB / WS_REC), so the d30 DUMP arm (k8dp, P30_ 1) writes its records where the DC
-arms read them.  Counters per ring: ready[slot] at +4 slot, cons[slot] at +CON + 4 slot (D <= 16)."""
+arms read them.  Counters per ring: ready[slot] at +4 slot, cons[slot] at +CON + 4 slot (D <= 16).
+DEDUP: build(dedup=src) serves only SOURCE chains (src[j] == j); a dependent (transfer) chain reads its source's ring
+slots and keeps its own counters; header words H_DDS + j = src[j], H_DDP + j = the dependent of source j or -1.  emulate() checks the
+two-consumer form (emulate_dd).  units / assign take ramp (c18w RAMP, copied from the CP-H planner) for the protocol model only (the k8
+host path never passes it)."""
 
 C = 32
 NST = 5
@@ -29,6 +33,7 @@ H_NG, H_GI, H_RM, H_RI, H_DC = 9, 10, 11, 12, 13
 H_WARM = 14                  # r39 T1 WS: windows < H_WARM are prepped by the chain CTA itself
 H_U = 15                     # rah RAH: byte offset of the U ring (u of record slot rid * D + slot at + 8192 (rid * D + slot))
 U_BYTES = 8192               # rah RAH: one u tile per record slot
+H_DDS, H_DDP = 1024, 1536    # c20e DEDUP: src[j] / dependent of j (-1) per chain CTA j
 H_POFF = 64
 MAGIC = 0x4832               # 'H2'
 CNTB = 256
@@ -64,13 +69,20 @@ def runs_of_window(m, n, mask):
     return out
 
 
-def units(chunks, mask, ctas=None, warm=0):
+def units(chunks, mask, ctas=None, warm=0, ramp=0):
     """the unit list [(cta, c0, n)] in (window, cta, run) order over the chain CTAs `ctas` (default: all); windows < warm are
-    the chain's own (r39 T1 WS)"""
+    the chain's own (r39 T1 WS).  c18w RAMP: windows warm .. warm + ramp - 1 as single-chunk units in (window, instance, cta) order"""
     ctas = list(range(len(chunks))) if ctas is None else list(ctas)
     out = []
     nw = max(((chunks[j] + NST - 1) // NST for j in ctas), default=0)
     for m in range(int(warm), nw):
+        if m < int(warm) + int(ramp):
+            for i in range(NST):
+                if (mask >> i) & 1:
+                    for j in ctas:
+                        if NST * m + i < chunks[j]:
+                            out.append((j, NST * m + i, 1))
+            continue
         for j in ctas:
             for c0, ln in runs_of_window(m, chunks[j], mask):
                 out.append((j, c0, ln))
@@ -82,16 +94,17 @@ def blocks(n, g):
     return [(n * k // g, n * (k + 1) // g) for k in range(g)]
 
 
-def assign(chunks, mask, n_srv, groups=1, warm=0):
+def assign(chunks, mask, n_srv, groups=1, warm=0, ramp=0, src=None):
     """server -> its units in increasing (group-local) unit order.  groups 1: d31's static round-robin over all chains; groups G:
     chain block k (contiguous) is served only by server block k, each block a round-robin of its own units (deadlock-freedom: d31's
     argument inside every block; blocks share nothing)"""
-    nch = len(chunks)
+    cl = [j for j in range(len(chunks)) if src is None or src[j] == j]        # c20e DEDUP: source chains only
+    nch = len(cl)
     g = max(1, min(int(groups), nch, n_srv))
     srv = [[] for _ in range(n_srv)]
     for (c_lo, c_hi), (s_lo, s_hi) in zip(blocks(nch, g), blocks(n_srv, g)):
         ns = s_hi - s_lo
-        for u, x in enumerate(units(chunks, mask, range(c_lo, c_hi), warm)):
+        for u, x in enumerate(units(chunks, mask, cl[c_lo:c_hi], warm, ramp)):
             srv[s_lo + u % ns].append(x)
     return srv
 
@@ -151,7 +164,8 @@ def route_ok(nch, sm, mask, one_piece_full, min_srv=MIN_SRV):
     return bool(one_piece_full) and mask != 0 and nch >= 1 and sm - nch >= min_srv
 
 
-def build(chain_ids, chain_tok, sm, mask, ring="inst", slots=2, groups=1, dc=False, dump=False, min_srv=MIN_SRV, warm=0, rah=False):
+def build(chain_ids, chain_tok, sm, mask, ring="inst", slots=2, groups=1, dc=False, dump=False, min_srv=MIN_SRV, warm=0, rah=False,
+          dedup=None, ramp=0):
     """host plan of one v2 hybrid launch (one whole chain per chain CTA, k8's plan order).  Returns the plan arrays (chain pieces then
     server units), the int32 header, the int64 DUMP bases, the layout, ring parameters and per-server statistics."""
     nch = len(chain_ids)
@@ -166,7 +180,9 @@ def build(chain_ids, chain_tok, sm, mask, ring="inst", slots=2, groups=1, dc=Fal
     if sm + 1 > HDR_W - H_POFF:
         raise ValueError("hybrid: too many CTAs for the header")
     chunks = [t // C for t in chain_tok]
-    srv = assign(chunks, mask, nsrv, groups, warm)
+    src_ = check_dedup(dedup, chunks, nch) if dedup is not None else None
+    assert not (src_ and (dc or dump)), "c20e DEDUP: not with DC / DUMP"
+    srv = assign(chunks, mask, nsrv, groups, warm, ramp, src_)
     soff, sch, st0, stn, ssr, sds = [0], [], [], [], [], []
     for s in range(sm):
         if s < nch:
@@ -197,6 +213,15 @@ def build(chain_ids, chain_tok, sm, mask, ring="inst", slots=2, groups=1, dc=Fal
     hdr[H_NG], hdr[H_GI], hdr[H_RM], hdr[H_RI], hdr[H_DC] = NG, GI, RM, RI, int(bool(dc))
     hdr[H_WARM] = warm
     hdr[H_U] = lay.get("u", 0)
+    if src_ is not None:
+        assert H_POFF + sm + 1 <= H_DDS and H_DDP + nch <= HDR_W, "c20e DEDUP: header room"
+        dep = [-1] * nch
+        for j, s_ in enumerate(src_):
+            if s_ != j:
+                dep[s_] = j
+        for j in range(nch):
+            hdr[H_DDS + j] = src_[j]
+            hdr[H_DDP + j] = dep[j]
     for i, v in enumerate(poff):
         hdr[H_POFF + i] = v
     srv_chunks = [sum(n for _, _, n in x) for x in srv]
@@ -206,7 +231,8 @@ def build(chain_ids, chain_tok, sm, mask, ring="inst", slots=2, groups=1, dc=Fal
                 ring=ring, D=slots, NG=NG, GI=GI, RM=RM, RI=RI, groups=max(1, min(int(groups), nch, nsrv)), dc=bool(dc), mask=mask,
                 chunks=chunks, layout=lay, bases=dump_bases(chunks, lay["K"]), srv_chunks=srv_chunks, served_chunks=sum(srv_chunks),
                 total_chunks=sum(chunks), f=sum(srv_chunks) / max(1, sum(chunks)), ring_bytes_used=rings_used * slots * WS_REC,
-                wr=slots, mode="compute", warm=warm)
+                wr=slots, mode="compute", warm=warm, ramp=int(ramp), dedup=src_,
+                dd_pairs=sum(1 for j, s_ in enumerate(src_) if s_ != j) if src_ is not None else 0)
 
 
 def footprint_mb(nch, mask, ring, slots):
@@ -221,6 +247,8 @@ def emulate(P):
     served chunk produced once and consumed once, producer / consumer rid, n, slot, ready value, cons target, ring and counter address
     agree, per slot the records follow n, n + D, n + 2D, ... (one writer per slot at a time), rings / counters inside their areas and
     disjoint across chains, DC: the chain's DUMP address == the DUMP writer's (piece j, chunk c), no unserved chunk produced."""
+    if P.get("dedup") is not None:
+        return emulate_dd(P)
     err = []
     lay, nch, mask, hdr = P["layout"], P["nch"], P["mask"], P["hdr"]
     Dd, GI, RM, RI = hdr[H_WR], hdr[H_GI], hdr[H_RM], hdr[H_RI]
@@ -297,6 +325,107 @@ def emulate(P):
         per_srv[v[7]] = per_srv.get(v[7], 0) + 1
     return dict(ok=not err, errors=err[:20], produced=len(prod), rings=len({v[0] for v in prod.values()}),
                 srv_min=min(per_srv.values(), default=0), srv_max=max(per_srv.values(), default=0))
+
+
+
+def check_dedup(src, chunks, nch):
+    """c20e DEDUP: validate src (len nch; a source is its own source; at most ONE dependent per source; twins have equal chunk counts)"""
+    src = [int(x) for x in src]
+    if len(src) != nch:
+        raise ValueError(f"c20e DEDUP: src has {len(src)} entries for {nch} chains")
+    dep = {}
+    for j, s in enumerate(src):
+        if not 0 <= s < nch or src[s] != s:
+            raise ValueError(f"c20e DEDUP: chain {j} -> {s} is not a source")
+        if s != j:
+            if s in dep:
+                raise ValueError(f"c20e DEDUP: source {s} has two dependents ({dep[s]}, {j})")
+            if chunks[j] != chunks[s]:
+                raise ValueError(f"c20e DEDUP: chain {j} ({chunks[j]} chunks) != its source {s} ({chunks[s]})")
+            dep[s] = j
+    return src
+
+
+def emulate_dd(P):
+    """c20e DEDUP form of emulate(): server side = the dumper's formulas on SOURCE chains (rid = 5 j + i GI, n, slot, record address, own
+    counter block, the partner's counter block from H_DDP); chain side = the ring warp's formulas (data address from _dd_rid = the source's
+    ring, poll / release on the chain's own counter block).  Checks: every served chunk of every SOURCE produced exactly once, every chain's
+    served chunk consumed from the right (ring, n, slot, address), the producer releases ready exactly on the consumers' counter blocks and
+    waits exactly their cons words, header tables agree with the plan, slots step by D, no unit of a dependent chain is produced, rings /
+    counters inside their areas."""
+    err = []
+    lay, nch, mask, hdr = P["layout"], P["nch"], P["mask"], P["hdr"]
+    Dd, GI, RM, RI, W = hdr[H_WR], hdr[H_GI], hdr[H_RM], hdr[H_RI], hdr[H_WARM]
+    src = P["dedup"]
+    for j in range(nch):
+        if hdr[H_DDS + j] != src[j]:
+            err.append(f"header src[{j}] {hdr[H_DDS + j]} != plan {src[j]}")
+        dep = [x for x in range(nch) if src[x] == j and x != j]
+        if hdr[H_DDP + j] != (dep[0] if dep else -1):
+            err.append(f"header dep[{j}] {hdr[H_DDP + j]} != {dep}")
+    ring_hi = lay["ring"] + nch * NST * WR_MAX * WS_REC
+    prod = {}
+    for s in range(nch, nch + P["nsrv"]):
+        k0, k1 = hdr[H_POFF + s], hdr[H_POFF + s + 1]
+        for pc in range(k0, k1):
+            n_ = (P["sptn"][pc] + C - 1) // C
+            j = P["sdst"][pc]
+            c0 = P["spt0"][pc] // C
+            if src[j] != j:
+                err.append(f"server {s}: a unit of dependent chain {j}")
+            for ci in range(n_):
+                c = c0 + ci
+                rec, i = c // NST, c % NST
+                if not (mask >> i) & 1 or rec < W:
+                    err.append(f"server {s}: chunk {c} of cta {j} not served / warm")
+                rid = j * NST + i * GI
+                n = (rec - W) * RM + i * RI
+                slot = n % Dd
+                p_ = hdr[H_DDP + j]
+                cnts = [hdr[H_CNT] + rid * CNTB] + ([hdr[H_CNT] + (p_ * NST + i * GI) * CNTB] if p_ >= 0 else [])
+                if (j, c) in prod:
+                    err.append(f"(cta {j}, chunk {c}) produced twice")
+                prod[(j, c)] = dict(rid=rid, n=n, slot=slot, ra=hdr[H_RING] + (rid * Dd + slot) * WS_REC, cnts=cnts, s=s)
+    cons = {}
+    slot_seq = {}
+    for j in range(nch):
+        for i in served(mask):
+            rid_own = j * NST + i * GI
+            rid_dat = rid_own + (src[j] - j) * NST            # the kernel's _dd_rid
+            for r in range(W, (P["chunks"][j] - i + NST - 1) // NST):
+                c = i + NST * r
+                n = (r - W) * RM + i * RI
+                slot = n % Dd
+                cons.setdefault((src[j], c), []).append(dict(j=j, rid=rid_dat, n=n, slot=slot, ra=hdr[H_RING] + (rid_dat * Dd + slot) * WS_REC,
+                                                             cnt=hdr[H_CNT] + rid_own * CNTB))
+                if src[j] == j:
+                    slot_seq.setdefault((rid_dat, slot), []).append(n)
+    if set(prod) != set(cons):
+        err.append(f"produced != consumed: missing {sorted(set(cons) - set(prod))[:5]}, extra {sorted(set(prod) - set(cons))[:5]}")
+    for key in set(prod) & set(cons):
+        p, qs = prod[key], cons[key]
+        for q in qs:
+            if (p["rid"], p["n"], p["slot"], p["ra"]) != (q["rid"], q["n"], q["slot"], q["ra"]):
+                err.append(f"{key}: producer {p} != consumer {q}")
+        if sorted(p["cnts"]) != sorted(q["cnt"] for q in qs):
+            err.append(f"{key}: producer counter blocks {p['cnts']} != consumers' {[q['cnt'] for q in qs]}")
+    for (rid, slot), ns in slot_seq.items():
+        ns = sorted(ns)
+        if any(b - a != Dd for a, b in zip(ns, ns[1:])):
+            err.append(f"ring {rid} slot {slot}: records {ns[:6]} do not step by D = {Dd}")
+    if prod:
+        if min(v["ra"] for v in prod.values()) < lay["ring"] or max(v["ra"] for v in prod.values()) + WS_REC > ring_hi:
+            err.append("ring record outside the ring area")
+        if max(max(v["cnts"]) for v in prod.values()) + CNTB > lay["ring"]:
+            err.append("counters overlap the ring")
+    if Dd > D_MAX:
+        err.append(f"D {Dd} > {D_MAX} counter entries")
+    per_srv = {}
+    for v in prod.values():
+        per_srv[v["s"]] = per_srv.get(v["s"], 0) + 1
+    return dict(ok=not err, errors=err[:20], produced=len(prod), consumed=sum(len(x) for x in cons.values()),
+                rings=len({v["rid"] for v in prod.values()}), srv_min=min(per_srv.values(), default=0),
+                srv_max=max(per_srv.values(), default=0))
 
 
 if __name__ == "__main__":
