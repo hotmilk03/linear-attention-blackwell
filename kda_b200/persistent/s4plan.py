@@ -1,4 +1,4 @@
-# GENERATED copy of exp/_tmp/kf/ksc/dsp16/s4plan_src.py (pk16_fork.py).  Do not edit.
+# GENERATED copy of the shared planner source.  Do not edit.
 """dsp16 copy of dsp14/s4plan_src.py (+ the CAP capture area after the audit area); dsp14 copy of dsp12/s4plan_src.py + the AUDIT area (dsp14/DESIGN.md §2).  dsp12 S4 v2 (idle-SM prep servers): pure-python plan + workspace layout (no torch / cutlass).  Copied verbatim into the
 generated fork as pk12/s4plan.py by pk12_fork.py; imported by pk12/forward.py, pk12_proto.py, pk12_dataflow.py and
 pk12_run.py so that the kernel constants, the host plan and the models share ONE definition.  dsp12/DESIGN.md §1-§2.

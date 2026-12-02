@@ -1,7 +1,10 @@
 """Rebuild the raw-CUDA cubins in kda_b200/cubin from kda_b200/csrc (the repo ships the cubins the scoreboard runs loaded).
   python tools/build_cubins.py [--arch sm_100a,sm_120a] [--check]     (--check: build into a temp dir and compare with the shipped ones)
-nvcc: $CP_NVCC or /usr/local/cuda-13.0/bin/nvcc.  Flags as the original builds."""
+nvcc: $CP_NVCC or /usr/local/cuda-13.0/bin/nvcc.  Flags as the original builds.
+nvcc runs in a fixed staging dir ($KDA_BUILD_DIR, default /tmp/kda_b200_build) on copies of the sources: -lineinfo embeds the build
+directory, so the cubins carry that neutral path and the same bytes on every machine."""
 import argparse
+import shutil
 import hashlib
 import os
 import pathlib
@@ -11,6 +14,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1] / "kda_b200"
 SRC, OUT = ROOT / "csrc", ROOT / "cubin"
 NVCC = os.environ.get("CP_NVCC", "/usr/local/cuda-13.0/bin/nvcc")
+STAGE = pathlib.Path(os.environ.get("KDA_BUILD_DIR", "/tmp/kda_b200_build"))
 BASE = ["-cubin", "-O3", "-std=c++17"]
 LINE = ["-lineinfo", "-Xptxas=-v"]
 CPK = {"n2s1x0": dict(NST=2, SPLIT=1, XMODE=0, TMAP=1, CNST=4, XBUF=2), "n2s3x0": dict(NST=2, SPLIT=3, XMODE=0, TMAP=1, CNST=4, XBUF=2),
@@ -37,13 +41,16 @@ def sass(path):
 
 def build(arch, out):
     res = {}
+    STAGE.mkdir(parents=True, exist_ok=True)
     for name, srcs, extra, defs in jobs(arch):
-        src = srcs[0]
-        if len(srcs) > 1:                                  # cp21: cp_kernels2.cu + cp21_new.cu concatenated (c20d/cp21.build)
-            src = out / name.replace(".cubin", ".cu")
-            src.write_text("".join(s.read_text() for s in srcs))
-        cmd = [NVCC, *BASE[:1], f"-arch={arch}", *BASE[1:], *extra, *defs, "-o", str(out / name), str(src)]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        src = srcs[0].name
+        if len(srcs) > 1:                                  # cp21: cp_kernels2.cu + cp21_new.cu concatenated
+            src = name.replace(".cubin", ".cu")
+            (STAGE / src).write_text("".join(s.read_text() for s in srcs))
+        else:
+            shutil.copyfile(srcs[0], STAGE / src)
+        cmd = [NVCC, *BASE[:1], f"-arch={arch}", *BASE[1:], *extra, *defs, "-o", str((out / name).resolve()), src]
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=STAGE)
         if r.returncode:
             raise RuntimeError(f"{name}: {r.stderr[-2000:]}")
         res[name] = hashlib.sha256((out / name).read_bytes()).hexdigest()

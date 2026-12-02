@@ -1,4 +1,4 @@
-# GENERATED copy of exp/_tmp/kf/ksc/d32/hyplan32_src.py (pk32_fork.py).  Do not edit.
+# GENERATED copy of the shared planner source.  Do not edit.
 """d32 hybrid hand-off v2 (pk32 P32_ V2): pure-python plan + workspace layout + dataflow emulation (no torch / cutlass).  Copied
 verbatim into the generated fork as pk32/hyplan32.py by pk32_fork.py; imported by pk32/forward.py, pk32_proto.py and pk32_run.py,
 so the kernel constants, the host plan and the models share ONE definition.  d32/DESIGN.md §1-§2.

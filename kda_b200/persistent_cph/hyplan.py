@@ -1,4 +1,4 @@
-# GENERATED copy of exp/_tmp/kf/ksc/d31/hyplan_src.py (pk31_fork.py).  Do not edit.
+# GENERATED copy of the shared planner source.  Do not edit.
 """d31 hybrid (k8 chains + idle-SM prep servers through a per-(chain, instance) L2 ring): pure-python plan + workspace layout
 (no torch / cutlass).  Copied verbatim into the generated fork as pk31/hyplan.py by pk31_fork.py; imported by pk31/forward.py,
 pk31_proto.py and pk31_run.py, so the kernel constants, the host plan and the models share ONE definition.  d31/DESIGN.md §1-§2.
