@@ -9,7 +9,7 @@ experimenting. `tests/` and `bench/` pin the current behaviour, so a change can 
 
 ## Result (B = 1, one sequence per call, B200)
 
-ratio = ours / best SOTA on the same box; lower is better. All 39 routed cells are below 1 (0.48–0.88). 27 are direct same-box
+ratio = ours / best SOTA on the same box; lower is better. Findings behind the design (closed levers, ceilings): `NOTES.md`. All 39 routed cells are below 1 (0.48–0.88). 27 are direct same-box
 measurements; 12 are estimates composed from paired runs (`estimate` in `routes.json`).
 
 | H | T | arm (world) | ratio | best SOTA |
@@ -70,7 +70,9 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 | `tests/` | FP64 reference and the $0 regression checks (no B200 needed) | `reference.py` (exact FP64 KDA, precision metric); `launchlog.py` (logs every fwd call, CuTe kernel call and driver launch); `launches.py` (runs the package in dry mode on the cells of a reference log); `compare.py` (`launches`: the same launch sequence; `cubins`: byte-identical CuTe cubins); `ref/` (reference launch logs for the three cell groups, cubin sha256 per kernel) |
 | `tools/` | build and rental helpers | `precompile.py` (compile every routed CuTe kernel on any GPU with a spoofed B200, pack a cache tarball); `build_cubins.py` (rebuild `kda_b200/cubin` from `csrc`); `elfx.py` (extract cubins from a compiled object); `remote_b200.sh` (the end-to-end run on a rented B200) |
 | `models/` | $0 cost models of the kernel (no GPU; numbers measured on B200 are constants with their source round) | `ceiling.py` (offloading-aware ceiling table: chain / ring / server-supply floors per level and shape); `prep_structure.py` (prep record cost: issue / smem ledger, k-curve, structural options) + `mva.py` (exact MVA of the closed server network); `h16_price.py` (CP H16 pricing on the refit model; `data/` holds the fitted parameters and bootstrap sets); `server_supply/srvsim.py` (dataflow model of server supply on the kernel's own plan code) + `fit*.py` / `sens*.py` (its calibrations). Outputs go to `models/out/`. |
-| `licenses/` | upstream licenses | FlashInfer (Apache-2.0), kda-for-kda (MIT) |
+| `sota/` | the SOTA kernels of the scoreboard, called through FlashInfer on the same inputs and state contract | `__init__.py` (arms `frost`, `frost_k32`, `cake_cp`, `cake_cp_k32`, `smallbh_fp32`, `tirx`, `inst`, `auto`; `candidates(T, H)` = the per-cell comparison set); `install_tirx.sh` (adds apache-tvm + tirx-kernels and a prebuilt sm_100a JIT cache); `vendor/` (the tirx-kernels wheel and cache, see its README) |
+| `licenses/` | upstream licenses | FlashInfer (Apache-2.0), kda-for-kda (MIT), tirx-kernels (Apache-2.0 AND BSD-3-Clause AND MIT, with NOTICE) |
+| `NOTES.md` | what was measured, what is closed, what is open | ceiling table, closed levers with numbers, open candidates, measurement rules |
 
 ## The old CP-H generator (`persistent_cph`)
 
@@ -124,6 +126,11 @@ python tools/build_cubins.py --check
 - A change that should not alter behaviour must pass all three. A deliberate change regenerates the references.
 
 **On a B200.** Run `bench/run.py`, or `tools/remote_b200.sh` on a rented box.
+- SOTA side, last run (12-02): 39/39 cells timed; 36 match routes.json sota_us within 0.973–1.028 (median 1.002).
+  - The exception is the three CAKE CP cells (H1 64K, H2 64K, H1 128K). There CAKE built from source on the box was 7–11 % faster than the
+    scoreboard's prebuilt CAKE modules, so their same-box ratio is 0.51 / 0.70 / 0.66 instead of 0.48 / 0.64 / 0.59.
+  - Same-box ratios on every other cell are within ±0.04 of routes.json.
+- SOTA side: `bench/sota_run.py` times each cell's best SOTA (or `--arms all`), `--k32` the raised-fan-out arms; `--ratio run.jsonl sota.jsonl ...` prints the same-box ratio table. `remote_b200.sh` runs both (TIRx installed from `sota/vendor`).
 - Every cell gets a time, FP64 precision, and `prec_match`: o_max / s_max equal `bench/reference_prec.json` to 1e-9.
 - Last run (12-02):
   - 39/39 prec_match, 0 compile misses;
@@ -134,3 +141,7 @@ python tools/build_cubins.py --check
 
 The persistent kernel is adapted from the KDA team's kda-for-kda release (MIT, `licenses/LICENSE.kda-for-kda.txt`), as shipped
 in FlashInfer 0.7.2.post1 (Apache-2.0, `licenses/LICENSE`).
+
+`sota/vendor/` redistributes the tirx-kernels wheel unmodified (`licenses/LICENSE.tirx-kernels.txt`, `licenses/NOTICE.tirx-kernels.txt`;
+the third-party license texts it bundles are inside the wheel). The other SOTA kernels are not copied: they are called from the
+pinned FlashInfer and cuDNN frontend packages.
