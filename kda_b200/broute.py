@@ -21,8 +21,9 @@ the RA arm rahWTME_x5mnq1_w<RA_DEPTH> (the t0 arm's rah_ -> rahWTME_) and flips 
 table arm that differs from the step 1-5 arm is kept.  The MR RA arms (rahWTME_x5rnq1_w3 / _w4) are off unless ALLOW_MR or env
 KDA_BRULE_MR=1.
 
-Note: the k8 family and the WS hybrids need every sequence to be a whole number of 64-token chunks; the router does not check that (an
-unaligned batch routed to them fails at kernel build).  The measured unaligned rows (8 x 1000) are in routes_wide.json (k8bet)."""
+Note: the k8 family, the WS hybrids and the RA arms need every sequence to be a whole number of 64-token chunks.  This module
+reproduces the research router, which does not check that; the package does (arms.route_batch): any call with a length that is not a
+multiple of 64 and no measured row goes to k8bet, the arm measured on the unaligned rows (8 x 1000), before this router is asked."""
 import os
 import re
 

@@ -32,12 +32,18 @@ def wide_spec(lens, H, h0=True):
     return _WIDE.get((tuple(int(x) for x in lens), int(H), bool(h0)))
 
 
+UNALIGNED = "route:k8bet"      # any sequence length not a multiple of 64, H divisible by 8 (measured: 8 x 1000 at H8 / H32)
+
+
 def route_batch(lens, H, h0=True):
     """the routed arm spec of a call: a routes_wide.json row, else B = 1: routes.json, else B > 1: the batch router (broute.route) when
-    its arm is in arms.json (route world); None when nothing applies"""
+    its arm is in arms.json (route world); a call with any length that is not a multiple of 64 and no measured row goes to k8bet
+    (UNALIGNED); None when nothing applies"""
     s = wide_spec(lens, H, h0)
     if s is not None:
         return s
+    if any(int(x) % 64 for x in lens):      # the chunk-64 arms (k8 family, WS hybrids, RA) need whole chunks; k8bet does not
+        return UNALIGNED if H % 8 == 0 else None     # the persistent kernels need H divisible by 8
     if len(lens) == 1:
         return route_of(H, int(lens[0]))
     from . import broute

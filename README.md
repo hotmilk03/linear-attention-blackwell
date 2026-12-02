@@ -59,11 +59,13 @@ o, final_state = kda_b200.kda_prefill(q, k, v, g, beta, A_log, dt_bias, None, cu
 Routing, when `spec=` is not given:
 - a row of `routes_wide.json`: the 45 measured rows of part 2 (B > 1 batches with h0 random / zero / mixed / absent, H 4–96; B = 1 at
   H 48–96 or with h0 absent);
+- else, if any sequence length is not a multiple of 64: `k8bet` (H divisible by 8; nothing of ours runs such calls at H 1–4). The other
+  arms of ours need whole 64-token chunks; k8bet is the arm measured on the unaligned rows (8 × 1000). Shapes outside the
+  precompiled tables compile on first use;
 - else B = 1: the (H, T) cells of `routes.json`;
-- else B > 1: the batch router `broute.route(lens, H, h0)` (`tests/test_broute.py` checks it decision by decision).
+- else B > 1: the batch router `broute.route(lens, H, h0)`. `tests/test_broute.py` checks it decision by decision against the 11-22 router.
 
-For other shapes pass `spec=`. The k8 family and the WS hybrids need every sequence to be a multiple of 64 tokens; the measured
-unaligned rows (8 × 1000) route to `k8bet`.
+For other shapes pass `spec=`.
 
 ## Environment
 
@@ -147,6 +149,7 @@ python tools/precompile.py /tmp/stage /tmp/kda_b200_cache.tgz && python tests/co
 python tests/compare.py cubins /tmp/kda_b200_cache.tgz tests/ref/cubins_wide.json
 python tools/build_cubins.py --check
 python tests/test_broute.py                              # the B > 1 router, decision by decision (no GPU)
+CUTE_DSL_ARCH=sm_100a python tests/unaligned.py       # lengths not a multiple of 64 -> k8bet, built + launched at H 8-96 (dry mode)
 ```
 
 - `launches` compares, per cell and per call:
