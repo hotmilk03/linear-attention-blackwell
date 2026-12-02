@@ -193,3 +193,52 @@ which needs a stage ≤ 34 KB). It is a 3–4 week build.
 | best SOTA | 1.31 |
 | FlashInfer CAKE | 2.20 |
 | FlashInfer's shipped persistent kernel | 2.56 |
+
+## 7. Precision criterion and its basis
+
+**What is measured** (`tests/reference.py`, `bench/run.py`):
+- **Metric.** Relative L2 error per head against an exact FP64 KDA reference. It is taken on the output O (bf16) and on the final
+  state S (fp32), as the median and the worst head (`o_med`, `o_max`, `s_med`, `s_max`).
+- **Denominator.** The same metric for k8, the sequential persistent kernel (FlashInfer's shipped chain step), on the same inputs.
+  Always name the denominator: shipped SOTA are 1.07–1.14 × k8 on O.
+
+**The gate:**
+- **O.** The median and the worst head must be ≤ 1.5 × k8. Reject above 2 × k8. There is no length factor.
+- **S.** Keep an fp32 master state, with no per-chunk rounding of the master. The final state that is handed to the next prefill
+  chunk or to a prefix cache must be ≤ 4 × k8.
+- **NaN.** Check finiteness explicitly: `max(0.0, nan) == 0.0`, so a max-based gate passes a NaN.
+
+**Why these numbers.** A model-level study ran KDA-sigmoid-1.3B and CKDA-1.3B at 4K, 16K and 64K, and Kimi-Linear-48B-A3B at 4K and
+16K, on PG-19 books.
+- **Setup.**
+  - The KDA recurrence was replaced by a controlled-error arm, injected as O × m, state-image × m, and master-state carry.
+  - The model's KL to an exact fp32 run was compared with a noise floor (the KL between two exact references), paired per book.
+- **Findings on O:**
+  - The O error sets the quality.
+  - The curve does not depend on T: KDA-sig KL / floor is 1.04 / 1.17 / 1.6 / 3.2 / 9 at O = 1 / 2 / 4 / 8 / 16 × (0.88 × k8).
+  - At 1.5 × k8 the KL is 1.12–1.13 × floor, about 2e-5 nats per token. |ΔPPL| stays ≤ 0.02 %, top-1 moves less than 0.1 pt, and
+    passkey is unchanged.
+  - At 2 × k8 the KL is 1.25 × floor. At 4.3 × it is double the floor. From 14 × (the CAKE-CP class) PPL rises +0.15 % and top-1
+    drops 1.3 pt.
+  - The paired noise band (fla, the kernel the model was trained with) is 1.05–1.06 × floor, and k8 sits at its top. A gate tighter
+    than about 1.1 × k8 therefore tests noise, not quality.
+- **Kimi-Linear-48B.** Its floor is 10 × larger, because MoE routing flips amplify one ulp. The curve is flatter: O@8 → 1.49, O@16 → 2.26.
+- **Findings on S:**
+  - State-image / operand rounding with an fp32 master (the k8 pattern) sits on the O curve and does not accumulate.
+  - A bf16 master carry is invisible up to 16K but costs 1.38 × floor at 32–64K (KDA-sig), and 1.23 × at 8–16K on CKDA, whose
+    signed gates are slow.
+  - Hand-off with one hand-off every 2K (31 in 64K) gives KL / floor 0.90 at 4 × k8, 0.98 at 8 ×, and 1.09 at 16 × (KDA-sig, 64K).
+  - An older S-median ≤ 1.02 × k8 rule has no model-level basis.
+
+**Where the kernels sit** (O median × k8 → KL / floor, KDA-sig):
+
+| kernel | O median × k8 | KL / floor |
+|---|---:|---:|
+| ours (RA / RAH, CP-H) | 1.000–1.005 | 1.054–1.055 |
+| TIRx | 1.03 | 1.058 |
+| FROST | 1.09 | 1.068 |
+| inst | 1.11 | 1.07 |
+| CAKE CP | ≈ 15 | ≈ 9–12 |
+
+- **Routed arms.** Every routed arm passes; the worst O is ≈ 1.03 × k8.
+- **Margin.** About 1.5 × on O and ≥ 3.7 × on S per hand-off. CP at 64K adds ≤ 9 % to O.

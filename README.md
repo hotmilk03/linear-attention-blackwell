@@ -37,7 +37,7 @@ measurements; 12 are estimates composed from paired runs (`estimate` in `routes.
 batches, H96 at 32K, and B > 1 batches with h0 = 0.
 
 Per-cell values are in `kda_b200/routes.json`. Precision: FP64 gate vs the sequential reference kernel k8, O ≤ 1.5×, S ≤ 4×; every
-routed arm passes (O worst ≈ 1.03× k8).
+routed arm passes (O worst ≈ 1.03× k8). The metric, the thresholds and the model-level study behind them are in `NOTES.md` §7.
 
 ## Use
 
