@@ -1,6 +1,6 @@
 """Precompile every routed arm's CuTe-DSL kernels for sm_100a on any CUDA GPU (spoofed B200) and pack them for the box.
-  CUTE_DSL_ARCH=sm_100a python tools/precompile.py <stage dir> [out.tgz] [--cells=all|routes|wide] [spec ...]
-(routes = the B = 1 cells of routes.json, wide = routes_wide.json; one stage dir can take several runs, the last packs every object)
+  CUTE_DSL_ARCH=sm_100a python tools/precompile.py <stage dir> [out.tgz] [--cells=all|routes|old] [spec ...]
+(routes = the B = 1 cells of routes.json, old = routes_old.json; one stage dir can take several runs, the last packs every object)
 The stage dir becomes FLASHINFER_WORKSPACE_BASE's JIT cache; out.tgz (default <stage>/kda_b200_cache.tgz) is installed on the B200 with
 jit.cache_install(tgz) before the first call (that function checks sources, codegen stack and arch against the manifest)."""
 import os
@@ -18,7 +18,7 @@ from kda_b200 import arms as AR, jit  # noqa: E402
 out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else stage / "kda_b200_cache.tgz"
 only = {x for x in sys.argv[3:] if not x.startswith("--cells=")}
 which = ([x.split("=", 1)[1] for x in sys.argv[3:] if x.startswith("--cells=")] or ["all"])[0]
-assert which in ("all", "routes", "wide"), which
+assert which in ("all", "routes", "old"), which
 jit.spoof_b200()
 torch.cuda.set_stream(torch.cuda.Stream())
 jit.install_hook("precompile")
@@ -26,7 +26,7 @@ import inputs as IN  # noqa: E402
 import kda_b200  # noqa: E402
 errs = 0
 cells = ([dict(c, lens=[c["T"]], h0="random") for c in AR.ROUTES] if which in ("all", "routes") else []) + \
-    ([dict(c, T=sum(c["lens"])) for c in AR.ROUTES_WIDE] if which in ("all", "wide") else [])
+    ([dict(c, T=sum(c["lens"])) for c in AR.ROUTES_OLD] if which in ("all", "old") else [])
 for c in cells:
     if only and c["spec"] not in only:
         continue

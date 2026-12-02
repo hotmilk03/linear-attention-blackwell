@@ -1,7 +1,7 @@
 """Write RESULTS.md: every shape's result and every SOTA arm's time, from the data files in the repo.
   python tools/result_tables.py            (rewrites RESULTS.md)
-Part 1, B = 1 and H <= 32, 12-02, the current arms: kda_b200/routes.json + bench/sota_reference.json.
-Part 2, H 48-96, B > 1 batches, h0 variants, 11-22, the earlier arm generation: bench/scoreboard_wide.json."""
+Part 1, B = 1 and H <= 32, the current arms: kda_b200/routes.json + bench/sota_reference.json.
+Part 2, H 48-96, B > 1 batches, h0 variants, the old arms: bench/scoreboard_old.json."""
 import json
 import pathlib
 
@@ -30,7 +30,7 @@ def part1(L):
     routes = json.loads((ROOT / "kda_b200/routes.json").read_text())["cells"]
     ref = json.loads((ROOT / "bench/sota_reference.json").read_text())["cells"]
     routes.sort(key=lambda c: (-c["H"], c["T"]))
-    L += ["## 1. One sequence (B = 1), H 1–32: current arms (12-02)", "",
+    L += ["## 1. One sequence (B = 1), H 1–32: current arms", "",
           "Reproducible from this repo: `bench/run.py` (ours) and `bench/sota_run.py --arms all` (SOTA) on a B200.",
           "",
           "- **ours µs** = ratio × SOTA µs (`kda_b200/routes.json`).",
@@ -59,17 +59,17 @@ def part1(L):
 
 
 def part2(L):
-    W = json.loads((ROOT / "bench/scoreboard_wide.json").read_text())["rows"]
+    W = json.loads((ROOT / "bench/scoreboard_old.json").read_text())["rows"]
     W.sort(key=lambda r: (len(r["lens"]) > 1, -r["H"], sum(r["lens"]), r["h0"]))
-    L += ["", "## 2. H 48–96, batches of sequences, h0 variants: earlier arm generation (11-22)", "",
+    L += ["", "## 2. H 48–96, batches of sequences, h0 variants: old arms", "",
           "**Read this before using the numbers.**",
-          "- **ours** is the routed arm of the 11-22 router, which is an earlier arm generation:",
+          "- **ours** is the routed arm of the old router, the earlier arm generation (\"old arms\"):",
           "  - the k8 / k8dhs persistent chain kernels;",
           "  - the hybrid x{N}… arms;",
           "  - the B > 1 tail rule.",
-          "- **In the package since 12-02, not re-timed.** The 45 rows with an arm of ours are in `kda_b200/routes_wide.json` and their arms in",
-          "  `kda_b200/arms.json` (dry-run launch logs and sm_100a cubins identical to the 11-22 code); `make_call` takes B > 1 (`cu_seqlens`) and",
-          "  h0 absent. The times below have not been re-measured since 11-22.",
+          "- **In the package, not re-timed.** The 45 rows with an arm of ours are in `kda_b200/routes_old.json` and their arms in",
+          "  `kda_b200/arms.json` (dry-run launch logs and sm_100a cubins identical to the old code); `make_call` takes B > 1 (`cu_seqlens`) and",
+          "  h0 absent. The times below are from that scoreboard (2026-11-22) and have not been re-measured.",
           "- **Same box per row.** Each row's arms were timed on one box (b2b graph-timed median). Different rows can come from different boxes.",
           "- **Verdict.** ≤ −5 % is a win, ≥ +5 % a loss, otherwise a tie. SOTA only = no arm of ours (H4 batches), so the router falls back to the",
           "  best SOTA.",
@@ -84,7 +84,7 @@ def part2(L):
                  f"{VERDICT.get(r['verdict'], r['verdict'])} |")
     L += ["", "### 2b. Every SOTA arm per shape (µs; bold = best)", "",
           "Upright = same run as the row's best SOTA. Exceptions: 3 rows are the mean of two boxes, as on the scoreboard, and 1 row is the nearest",
-          "box (`sota_all_source` in `bench/scoreboard_wide.json`). FROST / CAKE k32 arms did not exist yet.",
+          "box (`sota_all_source` in `bench/scoreboard_old.json`). FROST / CAKE k32 arms did not exist yet.",
           "*Italic* = not timed in that run: median of the other scoreboard runs of the same shape (other boxes), for orientation only.", "",
           "| shape | H | h0 | " + " | ".join(NAME2.get(a, a) for a in ARMS2) + " |", "|---|---:|---|" + "---:|" * len(ARMS2)]
     for r in W:

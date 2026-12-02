@@ -11,8 +11,8 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 ARMS = json.loads((HERE / "arms.json").read_text())
 ROUTES = json.loads((HERE / "routes.json").read_text())["cells"]
-ROUTES_WIDE = json.loads((HERE / "routes_wide.json").read_text())["cells"]
-_WIDE = {(tuple(c["lens"]), c["H"], c["h0"] != "absent"): c["spec"] for c in ROUTES_WIDE}
+ROUTES_OLD = json.loads((HERE / "routes_old.json").read_text())["cells"]
+_WIDE = {(tuple(c["lens"]), c["H"], c["h0"] != "absent"): c["spec"] for c in ROUTES_OLD}
 
 
 def arm(spec):
@@ -27,8 +27,8 @@ def route_of(H, T):
     return None
 
 
-def wide_spec(lens, H, h0=True):
-    """the routed arm spec of a measured row of routes_wide.json (B > 1 batches; B = 1 at H 48-96 or h0 absent), or None"""
+def old_spec(lens, H, h0=True):
+    """the routed arm spec of a measured row of routes_old.json (B > 1 batches; B = 1 at H 48-96 or h0 absent), or None"""
     return _WIDE.get((tuple(int(x) for x in lens), int(H), bool(h0)))
 
 
@@ -36,18 +36,18 @@ UNALIGNED = "route:k8bet"      # any sequence length not a multiple of 64, H div
 
 
 def route_batch(lens, H, h0=True):
-    """the routed arm spec of a call: a routes_wide.json row, else B = 1: routes.json, else B > 1: the batch router (broute.route) when
+    """the routed arm spec of a call: a routes_old.json row, else B = 1: routes.json, else B > 1: the batch router (batch.route) when
     its arm is in arms.json (route world); a call with any length that is not a multiple of 64 and no measured row goes to k8bet
     (UNALIGNED); None when nothing applies"""
-    s = wide_spec(lens, H, h0)
+    s = old_spec(lens, H, h0)
     if s is not None:
         return s
     if any(int(x) % 64 for x in lens):      # the chunk-64 arms (k8 family, WS hybrids, RA) need whole chunks; k8bet does not
         return UNALIGNED if H % 8 == 0 else None     # the persistent kernels need H divisible by 8
     if len(lens) == 1:
         return route_of(H, int(lens[0]))
-    from . import broute
-    s = "route:" + broute.route(list(lens), H, h0)["arm"]
+    from . import batch
+    s = "route:" + batch.route(list(lens), H, h0)["arm"]
     return s if s in ARMS else None
 
 

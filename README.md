@@ -23,8 +23,8 @@ measurements; 12 are estimates composed from paired runs (`estimate` in `routes.
 | 2, 1 | 2K–128K | ph | 0.48–0.78 | FROST / CAKE CP / small-bh |
 
 **Every shape: `RESULTS.md`.** It has, per shape, ours, the best SOTA, the speed-up and every SOTA arm's time, in two parts:
-- B = 1, H 1–32 (12-02, current arms; reproducible here);
-- H 48–96, batches of sequences, h0 variants (11-22, earlier arm generation; the arms run in the package and match the 11-22 code in the dry-mode gate, but the times were not re-measured).
+- B = 1, H 1–32 (current arms; reproducible here);
+- H 48–96, batches of sequences, h0 variants (old arms; they run in the package and match the old code in the dry-mode gate, but the times were not re-measured).
 
 **Speed-up vs the best SOTA**
 
@@ -56,14 +56,15 @@ o, final_state = kda_b200.kda_prefill(q, k, v, g, beta, A_log, dt_bias, initial_
 o, final_state = kda_b200.kda_prefill(q, k, v, g, beta, A_log, dt_bias, None, cu_seqlens=lens, h0=False)   # no initial state
 ```
 
-Routing, when `spec=` is not given:
-- a row of `routes_wide.json`: the 45 measured rows of part 2 (B > 1 batches with h0 random / zero / mixed / absent, H 4–96; B = 1 at
+Routing, when `spec=` is not given (three routers: the **old table** `routes_old.json`, the **table** `routes.json`, the **batch
+router** `batch.py`):
+- a row of the old table `routes_old.json`: the 45 measured rows of part 2 (B > 1 batches with h0 random / zero / mixed / absent, H 4–96; B = 1 at
   H 48–96 or with h0 absent);
 - else, if any sequence length is not a multiple of 64: `k8bet` (H divisible by 8; nothing of ours runs such calls at H 1–4). The other
   arms of ours need whole 64-token chunks; k8bet is the arm measured on the unaligned rows (8 × 1000). Shapes outside the
   precompiled tables compile on first use;
-- else B = 1: the (H, T) cells of `routes.json`;
-- else B > 1: the batch router `broute.route(lens, H, h0)`. `tests/test_broute.py` checks it decision by decision against the 11-22 router.
+- else B = 1: the table, the (H, T) cells of `routes.json`;
+- else B > 1: the batch router `batch.route(lens, H, h0)`. `tests/test_batch.py` checks it decision by decision against the old router.
 
 For other shapes pass `spec=`.
 
@@ -88,18 +89,18 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 
 | folder | role | files |
 |---|---|---|
-| `kda_b200/` | the package: the public API, the four call paths ("worlds"), the arm / route tables | `api.py` (`kda_prefill`, `make_call`); `route.py` (one persistent launch through `flashinfer.recurrent_kda` with the forward module swapped); `cp.py` (CP: N pieces of one sequence, `fwd_cp` + back end); `ph.py` (PH: pieces as heads for H ≤ 4); `cph.py` (CP-H: HF layout + tensor-core compose / correct); `corr.py` (the r5a / cp2 back ends via ctypes); `arms.py` + `arms.json` (every routed arm: world, full knob dict, hybrid settings); `routes.json` ((H, T) → arm, with the scoreboard ratio); `routes_wide.json` ((lens, H, h0) → arm, part 2); `broute.py` (the B > 1 router); `jit.py` (CuTe-DSL build hook run / precompile / check, B200 spoof, precompiled-cache pack / install); `_drv.py` (CUDA driver, arch, cubin dir) |
+| `kda_b200/` | the package: the public API, the four call paths ("worlds"), the arm / route tables | `api.py` (`kda_prefill`, `make_call`); `route.py` (one persistent launch through `flashinfer.recurrent_kda` with the forward module swapped); `cp.py` (CP: N pieces of one sequence, `fwd_cp` + back end); `ph.py` (PH: pieces as heads for H ≤ 4); `cph.py` (CP-H: HF layout + tensor-core compose / correct); `corr.py` (the r5a / cp2 back ends via ctypes); `arms.py` + `arms.json` (every routed arm: world, full knob dict, hybrid settings); `routes.json` ((H, T) → arm, with the scoreboard ratio); `routes_old.json` ((lens, H, h0) → arm, part 2); `batch.py` (the batch router for B > 1); `jit.py` (CuTe-DSL build hook run / precompile / check, B200 spoof, precompiled-cache pack / install); `_drv.py` (CUDA driver, arch, cubin dir) |
 | `kda_b200/persistent/` | the persistent kernel generator, used by every part-1 arm except the two CP-H cells, and by the part-2 RA arms | `kernel.py` (CuTe DSL kernel; the knob bits are documented where they are read); `forward.py` (host side: knobs, plans, hybrid servers / record ring, `fwd` / `fwd_cp`; its header lists which change added which knob bit); `hyplan.py`, `hyplan32.py`, `s4plan.py` (schedule planners) |
 | `kda_b200/persistent_cph/` | **the old generator line**: the CP-H arms and the part-2 k8-family arms (see below) | same files as `persistent/` |
 | `kda_b200/csrc/` | raw-CUDA kernels of the CP / PH / CP-H paths | `r5a_corr.cu` (N-piece compose + correct, fused2 / fused3), `cp2_corr.cu` (N = 2 correction), `ph_prep.cu` / `ph_prep_u.cu` (PH input gather, equal / unequal pieces), `cp_kernels2.cu` + `cp21_new.cu` (CP-H compose / correct) |
 | `kda_b200/cubin/` | prebuilt cubins of `csrc/` for sm_100a (B200) and sm_120a (RTX 5090 dry runs) | 14 `.cubin`; `tools/build_cubins.py --check` rebuilds them to identical SASS |
-| `bench/` | the B200 scoreboard runner and its inputs | `run.py` (time with a CUDA graph, FP64 precision, output digest; `prec_match` vs the reference); `inputs.py` (seeded inputs); `data/kimi48_gate_L5_L17.npz` (Kimi-Linear-48B layer-5 gate parameters); `reference_prec.json` (FP64 o_max / s_max of each routed cell); `sota_run.py` (the SOTA side: times, precision, same-box ratio); `sota_reference.json` (every SOTA arm's scoreboard time per cell); `scoreboard_wide.json` (part 2 of RESULTS.md) |
-| `tests/` | FP64 reference and the $0 regression checks (no B200 needed) | `reference.py` (exact FP64 KDA, precision metric); `launchlog.py` (logs every fwd call, CuTe kernel call and driver launch); `launches.py` (runs the package in dry mode on the cells of a reference log); `compare.py` (`launches`: the same launch sequence; `cubins`: byte-identical CuTe cubins); `ref/` (reference launch logs for the four cell groups, cubin sha256 per kernel, router decisions); `test_broute.py` (the B > 1 router vs its reference decisions) |
+| `bench/` | the B200 scoreboard runner and its inputs | `run.py` (time with a CUDA graph, FP64 precision, output digest; `prec_match` vs the reference); `inputs.py` (seeded inputs); `data/kimi48_gate_L5_L17.npz` (Kimi-Linear-48B layer-5 gate parameters); `reference_prec.json` (FP64 o_max / s_max of each routed cell); `sota_run.py` (the SOTA side: times, precision, same-box ratio); `sota_reference.json` (every SOTA arm's scoreboard time per cell); `scoreboard_old.json` (part 2 of RESULTS.md) |
+| `tests/` | FP64 reference and the $0 regression checks (no B200 needed) | `reference.py` (exact FP64 KDA, precision metric); `launchlog.py` (logs every fwd call, CuTe kernel call and driver launch); `launches.py` (runs the package in dry mode on the cells of a reference log); `compare.py` (`launches`: the same launch sequence; `cubins`: byte-identical CuTe cubins); `ref/` (reference launch logs for the four cell groups, cubin sha256 per kernel, router decisions); `test_batch.py` (the B > 1 router vs its reference decisions) |
 | `tools/` | build and rental helpers | `precompile.py` (compile every routed CuTe kernel on any GPU with a spoofed B200, pack a cache tarball); `build_cubins.py` (rebuild `kda_b200/cubin` from `csrc`); `elfx.py` (extract cubins from a compiled object); `remote_b200.sh` (the end-to-end run on a rented B200); `result_tables.py` (writes RESULTS.md); `rent/` (rental queue for Verda / vast B200 boxes with your own credentials and config; see `tools/rent/README.md`) |
 | `models/` | $0 cost models of the kernel (no GPU; numbers measured on B200 are constants with their source round) | `ceiling.py` (offloading-aware ceiling table: chain / ring / server-supply floors per level and shape); `prep_structure.py` (prep record cost: issue / smem ledger, k-curve, structural options) + `mva.py` (exact MVA of the closed server network); `h16_price.py` (CP H16 pricing on the refit model; `data/` holds the fitted parameters and bootstrap sets); `server_supply/srvsim.py` (dataflow model of server supply on the kernel's own plan code) + `fit*.py` / `sens*.py` (its calibrations). Outputs go to `models/out/`. |
 | `sota/` | the SOTA kernels of the scoreboard, called through FlashInfer on the same inputs and state contract | `__init__.py` (arms `frost`, `frost_k32`, `cake_cp`, `cake_cp_k32`, `smallbh_fp32`, `tirx`, `inst`, `auto`; `candidates(T, H)` = the per-cell comparison set); `install_tirx.sh` (adds apache-tvm + tirx-kernels and a prebuilt sm_100a JIT cache); `vendor/` (the tirx-kernels wheel and cache, see its README) |
 | `licenses/` | upstream licenses | FlashInfer (Apache-2.0), kda-for-kda (MIT), tirx-kernels (Apache-2.0 AND BSD-3-Clause AND MIT, with NOTICE) |
-| `RESULTS.md` | every shape's result and every SOTA arm's time (generated by `tools/result_tables.py`) | part 1: B = 1, H ≤ 32 (current arms); part 2: H 48–96, B > 1, h0 variants (11-22, earlier arms) |
+| `RESULTS.md` | every shape's result and every SOTA arm's time (generated by `tools/result_tables.py`) | part 1: B = 1, H ≤ 32 (current arms); part 2: H 48–96, B > 1, h0 variants (old arms) |
 | `NOTES.md` | what was measured, what is closed, what is open | ceiling table, closed levers with numbers, open candidates, measurement rules |
 | `profiles/` | profiling summaries behind NOTES.md (chain-leg traces, ablation ladder, ncu per stage, prep census and op prices) and how to re-measure | text and CSV only; no raw `.ncu-rep` |
 
@@ -141,14 +142,14 @@ An unknown knob value compiles a new kernel. The default for every knob is off.
 
 ```bash
 export CUTE_DSL_ARCH=sm_100a
-for g in sf ph cph wide; do                              # sf = route + cp + sf cells (19), ph (18), cph (2), wide = part 2 rows (45)
+for g in sf ph cph old; do                              # sf = route + cp + sf cells (19), ph (18), cph (2), old = part 2 rows (45)
   python tests/launches.py tests/ref/launches_$g.json.gz /tmp/l_$g.json
   python tests/compare.py launches tests/ref/launches_$g.json.gz /tmp/l_$g.json
 done
 python tools/precompile.py /tmp/stage /tmp/kda_b200_cache.tgz && python tests/compare.py cubins /tmp/kda_b200_cache.tgz
-python tests/compare.py cubins /tmp/kda_b200_cache.tgz tests/ref/cubins_wide.json
+python tests/compare.py cubins /tmp/kda_b200_cache.tgz tests/ref/cubins_old.json
 python tools/build_cubins.py --check
-python tests/test_broute.py                              # the B > 1 router, decision by decision (no GPU)
+python tests/test_batch.py                              # the B > 1 router, decision by decision (no GPU)
 CUTE_DSL_ARCH=sm_100a python tests/unaligned.py       # lengths not a multiple of 64 -> k8bet, built + launched at H 8-96 (dry mode)
 ```
 

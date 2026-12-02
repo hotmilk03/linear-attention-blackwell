@@ -8,11 +8,11 @@ Inputs (B sequences packed along T, B = 1 by default):
   initial_state [B, H, 128, 128] fp32 ('vk' layout) or None (zeros); rows of zeros give a fresh start for those sequences
   cu_seqlens   None (one sequence of T tokens), a list of the B sequence lengths, or an integer tensor of the B + 1 offsets
   h0           True: the state tensor is read (initial_state or zeros); False: no initial state at all (initial_state must be None;
-               the kernel's h0-free path, zero start; routed by the 'absent' rows of routes_wide.json)
+               the kernel's h0-free path, zero start; routed by the 'absent' rows of routes_old.json)
 Returns (o [1, T, H, 128] bf16, final_state [B, H, 128, 128] fp32).
 
-Routing (spec=None): routes_wide.json (an exact (lens, H, h0) row), else B = 1: routes.json (h0 absent there runs the cell's h0 route
-with a zero state), else B > 1: the batch router (broute.route).  spec= forces any key of arms.json.
+Routing (spec=None): routes_old.json (an exact (lens, H, h0) row), else B = 1: routes.json (h0 absent there runs the cell's h0 route
+with a zero state), else B > 1: the batch router (batch.route).  spec= forces any key of arms.json.
 
 make_call() returns the call object instead: its buffers / plans are owned by the object, so call() can be captured in a CUDA graph and
 replayed (the inputs are read in place; out / st are the object's tensors; with h0=False the final state is c.fin_box[0])."""
@@ -80,7 +80,7 @@ def make_call(q, k, v, g, beta, A_log, dt_bias, initial_state=None, spec=None, c
     assert tuple(st0.shape) == (B, H, 128, 128), f"initial_state {tuple(st0.shape)} != {(B, H, 128, 128)}"
     cu = torch.tensor([0] + [sum(lens[:i + 1]) for i in range(B)], dtype=torch.int64, device=q.device)   # int64, as bench/inputs.make
     inp = (q, k, v, g, beta, A_log, dt_bias, cu)
-    if routed and B == 1 and not h0 and AR.wide_spec(lens, H, h0) is None:
+    if routed and B == 1 and not h0 and AR.old_spec(lens, H, h0) is None:
         h0 = True                                        # a routes.json cell without an h0-absent row: its h0 route on a zero state
     c = _call_class(a["world"])(torch, F, a, inp, st0.contiguous(), T, h0)
     c.spec, c.lens, c.h0 = spec, lens, h0

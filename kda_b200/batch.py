@@ -1,7 +1,7 @@
 """B > 1 (varlen, cu_seqlens) router: which arm runs a batch of sequences (lens, H, h0).  Pure python, host-only, no GPU sync.
 
-The decision of the research router of 11-30 (route steps 1-7), frozen here; tests/test_broute.py checks it decision for decision
-against that router (tests/ref/broute.json.gz: the scoreboard rows + the measured-table keys + 220 seeded length profiles x H 4-96 x h0
+The decision of the research router of 11-30 (route steps 1-7), frozen here; tests/test_batch.py checks it decision for decision
+against that router (tests/ref/batch.json.gz: the scoreboard rows + the measured-table keys + 220 seeded length profiles x H 4-96 x h0
 modes).  h0 is a bool here: a state tensor is passed (random, zero or mixed rows) or not (absent).
 
   route(lens, H, h0=True)                        the default: steps 1-6 (route_t0), then step 7 = the tail rule (route_tail)

@@ -1,6 +1,6 @@
 """Launch log of this package on every cell of a reference log (tests/ref/launches_<group>.json.gz), in the same order and with the
 same number of calls per cell, dry mode (spoofed B200; CuTe kernels no-ops; raw-CUDA back ends real on this GPU: RTX 5090 or B200).
-  CUTE_DSL_ARCH=sm_100a python tests/launches.py tests/ref/launches_sf.json.gz out.json      (groups sf / ph / cph / wide)
+  CUTE_DSL_ARCH=sm_100a python tests/launches.py tests/ref/launches_sf.json.gz out.json      (groups sf / ph / cph / old)
   python tests/compare.py launches tests/ref/launches_sf.json.gz out.json"""
 import json
 import pathlib
@@ -27,15 +27,15 @@ res = []
 for r in ref:
     H, T, spec = r["H"], r["T"], r["spec"]
     ncall = max(1, sum(1 for x in r["launches"] if x["kind"] == "fwd"))
-    wide = "lens" in r                                   # launches_wide: B >= 1 rows with an h0 mode (random / zero / mixed / absent)
-    if wide:
+    old_row = "lens" in r                                   # launches_old: B >= 1 rows with an h0 mode (random / zero / mixed / absent)
+    if old_row:
         (q, k, v, g, beta, A_log, dt, cu), st0 = IN.make_batch(r["lens"], H, r["h0"])
     else:
         (q, k, v, g, beta, A_log, dt, cu), st0 = IN.make_inputs(T, H, True)
     n0 = len(LL.LOG)
     err = c = None
     try:
-        if wide:
+        if old_row:
             c = kda_b200.make_call(q, k, v, g, beta, A_log, dt, None if r["h0"] == "absent" else st0, spec=spec, cu_seqlens=r["lens"],
                                    h0=r["h0"] != "absent")
         else:
@@ -48,7 +48,7 @@ for r in ref:
         traceback.print_exc()
         err = f"{type(ex).__name__}: {ex}"[:300]
     res.append(dict(H=H, T=T, spec=spec, error=err, launches=LL.LOG[n0:]))
-    if wide:                                             # the scoreboard harness frees both modules' per-row workspaces after a row
+    if old_row:                                             # the scoreboard harness frees both modules' per-row workspaces after a row
         from kda_b200 import arms as AR
         for F in jit.forks():
             AR.reset_row(F)
