@@ -5,3 +5,4 @@ __pycache__/
 /stage/
 /runs/
 /models/out/
+tools/rent/config.json

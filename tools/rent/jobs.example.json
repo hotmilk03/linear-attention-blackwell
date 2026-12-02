@@ -1,0 +1,26 @@
+[
+ {
+  "tag": "e2e-b200",
+  "note": "full end-to-end check: tools/remote_b200.sh with PREC=1 SOTA=1; one rental, cap $2",
+  "enabled": true,
+  "remote": "tools/rent/examples/remote_e2e.sh",
+  "bundle": "git",
+  "bundle_extra": ["stage/kda_b200_cache.tgz"],
+  "env": {},
+  "cap_usd": 2.0,
+  "after": [],
+  "verda": {
+   "budget": 1.9,
+   "wait_min": 10,
+   "pull_timeout": 300,
+   "spot_only": true,
+   "alt_spot_itypes": ["2B200.60V"],
+   "alt_budget": 1.95
+  },
+  "vast": {
+   "remote_min": 11,
+   "max_min": 13,
+   "avoid_machines": []
+  }
+ }
+]
