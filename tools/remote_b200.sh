@@ -1,7 +1,8 @@
 #!/bin/bash
 # End-to-end check on a rented B200 (rentq / Verda session.sh or vast compat). Layout on the box: /root/fq/kda-b200, outputs in /root/fq/out.
 #   A: time + output digest of all routed cells (bench/run.py --no-prec), smallest first;
-#   B: the same with FP64 precision and prec_match against the scoreboard runs (bench/reference_prec.json), until the deadline.
+#   B (PREC=1, default): the same with FP64 precision and prec_match against the scoreboard runs (bench/reference_prec.json), until the deadline;
+#   S (SOTA=1, default; SOTA_CELLS=H1:65536,.. limits the cells): TIRx install, each cell's best SOTA (bench/sota_run.py, then --k32), and the same-box ratio table.
 # Precompiled CuTe cache expected at kda-b200/stage/kda_b200_cache.tgz (tools/precompile.py on any GPU with CUTE_DSL_ARCH=sm_100a).
 set -u
 cd /root/fq
@@ -49,14 +50,36 @@ else
     envok || { echo "FATAL: env check after install"; tail -5 "$OUT/sv_pip.log"; exit 1; }
 fi
 CU13LIB=$($PYF -c "import site,glob; print(':'.join(glob.glob(site.getsitepackages()[0]+'/nvidia/cu13/lib')))")
+export PATH=/root/fib/bin:$PATH          # ninja for FlashInfer JIT builds (CAKE compiles its modules on first use)
 export FI_NVRTC13=1 LD_LIBRARY_PATH=$CU13LIB:${LD_LIBRARY_PATH:-} PYTHONDONTWRITEBYTECODE=1 CUTE_DSL_CACHE_DIR=/root/dsl_cache
 K=/root/fq/kda-b200; C=$K/stage/kda_b200_cache.tgz
 cd $K
 phase "A time + digest, all cells (no precision)"
-grp_timeout $(( $(left) > 500 ? 420 : $(left) / 2 )) "$OUT/e2e_time.log" $PYF -u bench/run.py --cache $C --order cost --no-prec --out "$OUT/e2e_time.jsonl" --deadline $(( END - 300 ))
+grp_timeout $(( $(left) > 500 ? 420 : $(left) / 2 )) "$OUT/e2e_time.log" $PYF -u bench/run.py --cache $C --order cost ${CELLS:+--cells $CELLS} --no-prec --out "$OUT/e2e_time.jsonl" --deadline $(( END - 300 ))
 tail -3 "$OUT/e2e_time.log"
-phase "B FP64 precision + prec_match, smallest first, until the deadline"
-grp_timeout $(( $(left) - 40 )) "$OUT/e2e_prec.log" $PYF -u bench/run.py --cache $C --order cost --out "$OUT/e2e_prec.jsonl" --deadline $(( END - 120 ))
+if [ "${PREC:-1}" = 1 ]; then
+    BEND=$(( END - 120 )); [ "${SOTA:-1}" = 1 ] && BEND=$(( $(date +%s) + $(left) / 3 ))       # with SOTA: B gets a third of what is left
+    phase "B FP64 precision + prec_match, smallest first, until $(date -u -d @$BEND +%H:%M:%S)"
+    grp_timeout $(( BEND - $(date +%s) + 80 )) "$OUT/e2e_prec.log" $PYF -u bench/run.py --cache $C --order cost --out "$OUT/e2e_prec.jsonl" --deadline $BEND
+fi
+if [ "${SOTA:-1}" = 1 ] && [ "$(left)" -gt 240 ]; then
+    phase "S0 TIRx install (sota/install_tirx.sh)"
+    ( export PY=$PYF TIRX_HOME=/root/tirx; source $K/sota/install_tirx.sh && tirx_install ) > "$OUT/e2e_tirx_install.log" 2>&1
+    tail -2 "$OUT/e2e_tirx_install.log"
+    if ! command -v c++ >/dev/null 2>&1 && ! command -v g++ >/dev/null 2>&1; then        # FlashInfer JIT (CAKE) needs a host C++ compiler
+        [ "$(id -u)" = 0 ] && timeout 300 apt-get install -y -qq g++ >/dev/null 2>&1 && echo "   installed g++"
+    fi
+    echo "   ninja: $(command -v ninja || echo missing); c++: $(command -v c++ || command -v g++ || echo missing); nvcc: $(command -v nvcc || echo missing)"
+    phase "S1 best SOTA per cell"
+    nvcc --version 2>/dev/null | tail -1
+    grp_timeout $(( $(left) - 100 )) "$OUT/e2e_sota.log" $PYF -u bench/sota_run.py --order cost --skip tirx ${SOTA_CELLS:+--cells $SOTA_CELLS} --out "$OUT/e2e_sota.jsonl" --deadline $(( END - 220 ))
+    ( export PY=$PYF TIRX_HOME=/root/tirx; source $K/sota/install_tirx.sh; tirx_env       # TIRx's CUDA_PATH / JIT dir only for TIRx
+      grp_timeout $(( $(left) - 100 )) "$OUT/e2e_sota_tirx.log" $PYF -u bench/sota_run.py --order cost --only tirx ${SOTA_CELLS:+--cells $SOTA_CELLS} --out "$OUT/e2e_sota_tirx.jsonl" --deadline $(( END - 160 )) )
+    phase "S2 k32 SOTA arms"
+    grp_timeout $(( $(left) - 60 )) "$OUT/e2e_sota_k32.log" $PYF -u bench/sota_run.py --k32 --order cost ${SOTA_CELLS:+--cells $SOTA_CELLS} --no-prec --out "$OUT/e2e_sota_k32.jsonl" --deadline $(( END - 75 ))
+    $PYF bench/sota_run.py --ratio "$OUT/e2e_time.jsonl" "$OUT/e2e_sota.jsonl" "$OUT/e2e_sota_tirx.jsonl" "$OUT/e2e_sota_k32.jsonl" > "$OUT/e2e_ratio.txt" 2>&1
+    cat "$OUT/e2e_ratio.txt"
+fi
 phase "C summary"
 $PYF - "$OUT/e2e_time.jsonl" "$OUT/e2e_prec.jsonl" > "$OUT/e2e_summary.txt" 2>&1 <<'PYEOF'
 import json, sys
