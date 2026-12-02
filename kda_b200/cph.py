@@ -1,5 +1,6 @@
-"""CP-H world (short H, short T): N pieces per head in HF layout on the older generator line (persistent_cph, knob P41_ CPMAP-HF / O16),
-then a tensor-core compose (cp_compose2) and correction (cp_correct3h) from csrc/cp_kernels2.cu (+ cp21_new.cu).
+"""CP-H world (short H, short T): N pieces per head in HF layout (H % 8 != 0: 2H kernel heads) or SF layout (2N - 1 sequences) on the
+older generator line (persistent_cph, knob P41_ CPMAP-SF / CPMAP-HF / O16), then a tensor-core compose (cp_compose2) and correction
+(cp_correct3h) from csrc/cp_kernels2.cu (+ cp21_new.cu), or both fused in one launch (CF arms, N <= 4: cp_corrfuse).
 CPKernels2 (compose programs), CP21 (the runner), CPHCall (the routed v1a arm)."""
 import ctypes
 
@@ -464,10 +465,10 @@ def layout(torch, a, inp, st0, h0, cuts=None):
 
 
 class CPHCall:
-    """one CP-H arm on one (T, H) call: persistent pass -> compose -> correct.  out [1, T, H, 128] bf16; st [1, H, 128, 128] fp32"""
+    """one CP-H arm on one (T, H) call: persistent pass -> compose -> correct (CF arms: one fused compose + correct launch).
+    out [1, T, H, 128] bf16; st [1, H, 128, 128] fp32"""
 
     def __init__(self, torch, F, a, inp, st0, T, h0=True, n_sm=None):
-        assert not a["cf"], "CF (fused compose + correct) arms are not routed"
         self.torch, self.F, self.a, self.inp = torch, F, a, inp
         dev = inp[0].device
         self.lay = lay = layout(torch, a, inp, st0, h0)
@@ -494,6 +495,9 @@ class CPHCall:
 
     def correct(self):
         s = self.torch.cuda.current_stream().cuda_stream
+        if self.a["cf"]:
+            self.r.phase_fused(self.lay["out_k"], self.lay["out_user"], None, s)
+            return
         self.r.phase_compose(None, s)
         self.r.phase_correct(self.lay["out_k"], self.lay["out_user"], s)
 

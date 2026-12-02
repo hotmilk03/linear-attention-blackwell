@@ -50,9 +50,20 @@ o, final_state = kda_b200.kda_prefill(q, k, v, g, beta, A_log, dt_bias, initial_
 c = kda_b200.make_call(q, k, v, g, beta, A_log, dt_bias, initial_state)    # owns its buffers; CUDA-graph capturable
 c(); c.out, c.st
 kda_b200.make_call(..., spec="sf:4:on:p3x")                                # any arm of arms.json on any shape it supports
+
+# B sequences packed along T: cu_seqlens = the B lengths (or a tensor of the B + 1 offsets); initial_state [B, H, 128, 128] or None
+o, final_state = kda_b200.kda_prefill(q, k, v, g, beta, A_log, dt_bias, initial_state, cu_seqlens=[4096, 2048, 1024, 512, 512])
+o, final_state = kda_b200.kda_prefill(q, k, v, g, beta, A_log, dt_bias, None, cu_seqlens=lens, h0=False)   # no initial state
 ```
 
-Only (H, T) cells in `routes.json` have a routed arm. For other shapes pass `spec=`.
+Routing, when `spec=` is not given:
+- a row of `routes_wide.json`: the 45 measured rows of part 2 (B > 1 batches with h0 random / zero / mixed / absent, H 4–96; B = 1 at
+  H 48–96 or with h0 absent);
+- else B = 1: the (H, T) cells of `routes.json`;
+- else B > 1: the batch router `broute.route(lens, H, h0)` (`tests/test_broute.py` checks it decision by decision).
+
+For other shapes pass `spec=`. The k8 family and the WS hybrids need every sequence to be a multiple of 64 tokens; the measured
+unaligned rows (8 × 1000) route to `k8bet`.
 
 ## Environment
 
@@ -75,13 +86,13 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 
 | folder | role | files |
 |---|---|---|
-| `kda_b200/` | the package: the public API, the four call paths ("worlds"), the arm / route tables | `api.py` (`kda_prefill`, `make_call`); `route.py` (one persistent launch through `flashinfer.recurrent_kda` with the forward module swapped); `cp.py` (CP: N pieces of one sequence, `fwd_cp` + back end); `ph.py` (PH: pieces as heads for H ≤ 4); `cph.py` (CP-H: HF layout + tensor-core compose / correct); `corr.py` (the r5a / cp2 back ends via ctypes); `arms.py` + `arms.json` (every routed arm: world, full knob dict, hybrid settings); `routes.json` ((H, T) → arm, with the scoreboard ratio); `jit.py` (CuTe-DSL build hook run / precompile / check, B200 spoof, precompiled-cache pack / install); `_drv.py` (CUDA driver, arch, cubin dir) |
-| `kda_b200/persistent/` | the persistent kernel generator, used by every arm except the two CP-H cells | `kernel.py` (CuTe DSL kernel; the knob bits are documented where they are read); `forward.py` (host side: knobs, plans, hybrid servers / record ring, `fwd` / `fwd_cp`; its header lists which change added which knob bit); `hyplan.py`, `hyplan32.py`, `s4plan.py` (schedule planners) |
-| `kda_b200/persistent_cph/` | **the old generator line**, kept only for the CP-H arm (see below) | same files as `persistent/` |
+| `kda_b200/` | the package: the public API, the four call paths ("worlds"), the arm / route tables | `api.py` (`kda_prefill`, `make_call`); `route.py` (one persistent launch through `flashinfer.recurrent_kda` with the forward module swapped); `cp.py` (CP: N pieces of one sequence, `fwd_cp` + back end); `ph.py` (PH: pieces as heads for H ≤ 4); `cph.py` (CP-H: HF layout + tensor-core compose / correct); `corr.py` (the r5a / cp2 back ends via ctypes); `arms.py` + `arms.json` (every routed arm: world, full knob dict, hybrid settings); `routes.json` ((H, T) → arm, with the scoreboard ratio); `routes_wide.json` ((lens, H, h0) → arm, part 2); `broute.py` (the B > 1 router); `jit.py` (CuTe-DSL build hook run / precompile / check, B200 spoof, precompiled-cache pack / install); `_drv.py` (CUDA driver, arch, cubin dir) |
+| `kda_b200/persistent/` | the persistent kernel generator, used by every part-1 arm except the two CP-H cells, and by the part-2 RA arms | `kernel.py` (CuTe DSL kernel; the knob bits are documented where they are read); `forward.py` (host side: knobs, plans, hybrid servers / record ring, `fwd` / `fwd_cp`; its header lists which change added which knob bit); `hyplan.py`, `hyplan32.py`, `s4plan.py` (schedule planners) |
+| `kda_b200/persistent_cph/` | **the old generator line**: the CP-H arms and the part-2 k8-family arms (see below) | same files as `persistent/` |
 | `kda_b200/csrc/` | raw-CUDA kernels of the CP / PH / CP-H paths | `r5a_corr.cu` (N-piece compose + correct, fused2 / fused3), `cp2_corr.cu` (N = 2 correction), `ph_prep.cu` / `ph_prep_u.cu` (PH input gather, equal / unequal pieces), `cp_kernels2.cu` + `cp21_new.cu` (CP-H compose / correct) |
 | `kda_b200/cubin/` | prebuilt cubins of `csrc/` for sm_100a (B200) and sm_120a (RTX 5090 dry runs) | 14 `.cubin`; `tools/build_cubins.py --check` rebuilds them to identical SASS |
 | `bench/` | the B200 scoreboard runner and its inputs | `run.py` (time with a CUDA graph, FP64 precision, output digest; `prec_match` vs the reference); `inputs.py` (seeded inputs); `data/kimi48_gate_L5_L17.npz` (Kimi-Linear-48B layer-5 gate parameters); `reference_prec.json` (FP64 o_max / s_max of each routed cell); `sota_run.py` (the SOTA side: times, precision, same-box ratio); `sota_reference.json` (every SOTA arm's scoreboard time per cell); `scoreboard_wide.json` (part 2 of RESULTS.md) |
-| `tests/` | FP64 reference and the $0 regression checks (no B200 needed) | `reference.py` (exact FP64 KDA, precision metric); `launchlog.py` (logs every fwd call, CuTe kernel call and driver launch); `launches.py` (runs the package in dry mode on the cells of a reference log); `compare.py` (`launches`: the same launch sequence; `cubins`: byte-identical CuTe cubins); `ref/` (reference launch logs for the three cell groups, cubin sha256 per kernel) |
+| `tests/` | FP64 reference and the $0 regression checks (no B200 needed) | `reference.py` (exact FP64 KDA, precision metric); `launchlog.py` (logs every fwd call, CuTe kernel call and driver launch); `launches.py` (runs the package in dry mode on the cells of a reference log); `compare.py` (`launches`: the same launch sequence; `cubins`: byte-identical CuTe cubins); `ref/` (reference launch logs for the four cell groups, cubin sha256 per kernel, router decisions); `test_broute.py` (the B > 1 router vs its reference decisions) |
 | `tools/` | build and rental helpers | `precompile.py` (compile every routed CuTe kernel on any GPU with a spoofed B200, pack a cache tarball); `build_cubins.py` (rebuild `kda_b200/cubin` from `csrc`); `elfx.py` (extract cubins from a compiled object); `remote_b200.sh` (the end-to-end run on a rented B200); `result_tables.py` (writes RESULTS.md); `rent/` (rental queue for Verda / vast B200 boxes with your own credentials and config; see `tools/rent/README.md`) |
 | `models/` | $0 cost models of the kernel (no GPU; numbers measured on B200 are constants with their source round) | `ceiling.py` (offloading-aware ceiling table: chain / ring / server-supply floors per level and shape); `prep_structure.py` (prep record cost: issue / smem ledger, k-curve, structural options) + `mva.py` (exact MVA of the closed server network); `h16_price.py` (CP H16 pricing on the refit model; `data/` holds the fitted parameters and bootstrap sets); `server_supply/srvsim.py` (dataflow model of server supply on the kernel's own plan code) + `fit*.py` / `sens*.py` (its calibrations). Outputs go to `models/out/`. |
 | `sota/` | the SOTA kernels of the scoreboard, called through FlashInfer on the same inputs and state contract | `__init__.py` (arms `frost`, `frost_k32`, `cake_cp`, `cake_cp_k32`, `smallbh_fp32`, `tirx`, `inst`, `auto`; `candidates(T, H)` = the per-cell comparison set); `install_tirx.sh` (adds apache-tvm + tirx-kernels and a prebuilt sm_100a JIT cache); `vendor/` (the tirx-kernels wheel and cache, see its README) |
@@ -93,7 +104,9 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 ## The old CP-H generator (`persistent_cph`)
 
 `persistent_cph` is an older version of the generator, from before the RA / lz / server-ring changes in `persistent`, plus the CP-H
-layout knob P41_. Its routed arms run the k8 chain step. It is kept only because its CP-H arm is faster on two cells:
+layout knob P41_. Its routed arms run the k8 chain step. At P41_ = 0 it is also the generator of the part-2 rows' k8-family arms
+(k8, k8bet, k8dhs and the WS hybrids `x?…q1_w?`, `x4m_w?`: `"module": "persistent_cph"` in `arms.json`); the part-2 RA arms
+(`rahWTME_*`) run on `persistent`. Its CP-H arm is faster on two part-1 cells:
 
 | cell | CP-H (`persistent_cph`) | best arm on `persistent` (ph) | gain |
 |---|---|---|---|
@@ -126,12 +139,14 @@ An unknown knob value compiles a new kernel. The default for every knob is off.
 
 ```bash
 export CUTE_DSL_ARCH=sm_100a
-for g in sf ph cph; do                                   # sf = route + cp + sf cells (19), ph (18), cph (2)
+for g in sf ph cph wide; do                              # sf = route + cp + sf cells (19), ph (18), cph (2), wide = part 2 rows (45)
   python tests/launches.py tests/ref/launches_$g.json.gz /tmp/l_$g.json
   python tests/compare.py launches tests/ref/launches_$g.json.gz /tmp/l_$g.json
 done
 python tools/precompile.py /tmp/stage /tmp/kda_b200_cache.tgz && python tests/compare.py cubins /tmp/kda_b200_cache.tgz
+python tests/compare.py cubins /tmp/kda_b200_cache.tgz tests/ref/cubins_wide.json
 python tools/build_cubins.py --check
+python tests/test_broute.py                              # the B > 1 router, decision by decision (no GPU)
 ```
 
 - `launches` compares, per cell and per call:

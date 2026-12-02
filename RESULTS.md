@@ -111,8 +111,9 @@ Reproducible from this repo: `bench/run.py` (ours) and `bench/sota_run.py --arms
   - the k8 / k8dhs persistent chain kernels;
   - the hybrid x{N}… arms;
   - the B > 1 tail rule.
-- **Not reproducible here.** Those arms are not in `kda_b200/arms.json`, and the package API takes one sequence (B = 1). These rows
-  have not been re-measured since 11-22.
+- **In the package since 12-02, not re-timed.** The 45 rows with an arm of ours are in `kda_b200/routes_wide.json` and their arms in
+  `kda_b200/arms.json` (dry-run launch logs and sm_100a cubins identical to the 11-22 code); `make_call` takes B > 1 (`cu_seqlens`) and
+  h0 absent. The times below have not been re-measured since 11-22.
 - **Same box per row.** Each row's arms were timed on one box (b2b graph-timed median). Different rows can come from different boxes.
 - **Verdict.** ≤ −5 % is a win, ≥ +5 % a loss, otherwise a tie. SOTA only = no arm of ours (H4 batches), so the router falls back to the
   best SOTA.

@@ -1,6 +1,6 @@
 """Launch log of this package on every cell of a reference log (tests/ref/launches_<group>.json.gz), in the same order and with the
 same number of calls per cell, dry mode (spoofed B200; CuTe kernels no-ops; raw-CUDA back ends real on this GPU: RTX 5090 or B200).
-  CUTE_DSL_ARCH=sm_100a python tests/launches.py tests/ref/launches_sf.json.gz out.json
+  CUTE_DSL_ARCH=sm_100a python tests/launches.py tests/ref/launches_sf.json.gz out.json      (groups sf / ph / cph / wide)
   python tests/compare.py launches tests/ref/launches_sf.json.gz out.json"""
 import json
 import pathlib
@@ -27,11 +27,19 @@ res = []
 for r in ref:
     H, T, spec = r["H"], r["T"], r["spec"]
     ncall = max(1, sum(1 for x in r["launches"] if x["kind"] == "fwd"))
-    (q, k, v, g, beta, A_log, dt, cu), st0 = IN.make_inputs(T, H, True)
+    wide = "lens" in r                                   # launches_wide: B >= 1 rows with an h0 mode (random / zero / mixed / absent)
+    if wide:
+        (q, k, v, g, beta, A_log, dt, cu), st0 = IN.make_batch(r["lens"], H, r["h0"])
+    else:
+        (q, k, v, g, beta, A_log, dt, cu), st0 = IN.make_inputs(T, H, True)
     n0 = len(LL.LOG)
-    err = None
+    err = c = None
     try:
-        c = kda_b200.make_call(q, k, v, g, beta, A_log, dt, st0, spec=spec)
+        if wide:
+            c = kda_b200.make_call(q, k, v, g, beta, A_log, dt, None if r["h0"] == "absent" else st0, spec=spec, cu_seqlens=r["lens"],
+                                   h0=r["h0"] != "absent")
+        else:
+            c = kda_b200.make_call(q, k, v, g, beta, A_log, dt, st0, spec=spec)
         for _ in range(ncall):
             c()
         torch.cuda.synchronize()
@@ -40,5 +48,11 @@ for r in ref:
         traceback.print_exc()
         err = f"{type(ex).__name__}: {ex}"[:300]
     res.append(dict(H=H, T=T, spec=spec, error=err, launches=LL.LOG[n0:]))
+    if wide:                                             # the scoreboard harness frees both modules' per-row workspaces after a row
+        from kda_b200 import arms as AR
+        for F in jit.forks():
+            AR.reset_row(F)
+        c = None
+        torch.cuda.empty_cache()
 json.dump(res, open(out, "w"))
 print("EQUIV NEW", len(res), "cells", sum(1 for r in res if r["error"]), "errors", sum(len(r["launches"]) for r in res), "launches")

@@ -37,3 +37,18 @@ def make_state(n, H, mode="fp32", seed=1):
 def make_inputs(T, H, h0=True):
     """one T-token sequence: (q, k, v, g, beta, A_log, dt_bias, cu), initial state [1, H, 128, 128]"""
     return make([T], H), make_state(1, H, "fp32" if h0 else "fp32z").contiguous()
+
+
+H0_MODES = ("random", "zero", "mixed", "absent")
+
+
+def make_batch(lens, H, h0="random"):
+    """B sequences packed: (q, k, v, g, beta, A_log, dt_bias, cu), initial state [B, H, 128, 128] by h0 mode: random (0.1 randn), zero (all
+    rows 0), mixed (rows 1.. zero: a continuing chunk + new prompts), absent (zeros; the call gets no initial state)"""
+    assert h0 in H0_MODES, h0
+    st0 = make_state(len(lens), H, "fp32z" if h0 == "absent" else "fp32").contiguous()
+    if h0 == "zero":
+        st0.zero_()
+    elif h0 == "mixed" and len(lens) > 1:
+        st0[1:].zero_()
+    return make(list(lens), H), st0

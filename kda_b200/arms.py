@@ -1,7 +1,8 @@
 """Arm table: every routed arm's fork knobs + hybrid settings, frozen from the scoreboard runs' actual fwd calls.
 
 An arm is one point of the design space: a world (route / cp / ph / cph) plus the persistent kernel's knob word values
-(KNOBS p2 ... p43, see persistent/forward.py) and its hybrid plan settings (HY: workspace key, ring, slots, groups, ...).
+(KNOBS p2 ... p43, see persistent/forward.py) and its hybrid plan settings (HY: workspace key, ring, slots, groups, ...); `module` names the
+generator module (persistent / persistent_cph; default: persistent_cph for the cph world, else persistent).
 To try another point, copy an entry in arms.json and change knobs; every lever of the generator stays switchable."""
 import contextlib
 import json
@@ -10,6 +11,8 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 ARMS = json.loads((HERE / "arms.json").read_text())
 ROUTES = json.loads((HERE / "routes.json").read_text())["cells"]
+ROUTES_WIDE = json.loads((HERE / "routes_wide.json").read_text())["cells"]
+_WIDE = {(tuple(c["lens"]), c["H"], c["h0"] != "absent"): c["spec"] for c in ROUTES_WIDE}
 
 
 def arm(spec):
@@ -22,6 +25,24 @@ def route_of(H, T):
         if c["H"] == H and c["T"] == T:
             return c["spec"]
     return None
+
+
+def wide_spec(lens, H, h0=True):
+    """the routed arm spec of a measured row of routes_wide.json (B > 1 batches; B = 1 at H 48-96 or h0 absent), or None"""
+    return _WIDE.get((tuple(int(x) for x in lens), int(H), bool(h0)))
+
+
+def route_batch(lens, H, h0=True):
+    """the routed arm spec of a call: a routes_wide.json row, else B = 1: routes.json, else B > 1: the batch router (broute.route) when
+    its arm is in arms.json (route world); None when nothing applies"""
+    s = wide_spec(lens, H, h0)
+    if s is not None:
+        return s
+    if len(lens) == 1:
+        return route_of(H, int(lens[0]))
+    from . import broute
+    s = "route:" + broute.route(list(lens), H, h0)["arm"]
+    return s if s in ARMS else None
 
 
 @contextlib.contextmanager
