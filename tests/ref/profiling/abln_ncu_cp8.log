@@ -1,0 +1,14 @@
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+==PROF== Profiling "vectorized_elementwise_kernel" - 0: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 1: 0%....50%....100% - 34 passes
+NCU RUN OK x4mq1_w2 1x8192:8
+==PROF== Profiling "vectorized_elementwise_kernel" - 2: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 3: 0%....50%....100% - 34 passes
+==PROF== Profiling "cp_compose2" - 4: 0%....50%....100% - 34 passes
+==PROF== Profiling "cp_correct3f" - 5: 0%....50%....100% - 34 passes
+NCU RUN OK cph_x4mq1_w2@4 1x8192:8
+==PROF== Profiling "vectorized_elementwise_kernel" - 6: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 7: 0%....50%....100% - 34 passes
+==PROF== Profiling "cp_compose2" - 8: 0%....50%....100% - 34 passes
+==PROF== Profiling "cp_correct3h" - 9: 0%....50%....100% - 34 passes
+NCU RUN OK v1anf_x4mq1_w2@4 1x8192:8

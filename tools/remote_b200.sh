@@ -5,6 +5,11 @@
 #   S (SOTA=1, default; SOTA_CELLS=H1:65536,.. limits the cells): TIRx install, each cell's best SOTA (bench/sota_run.py, then --k32), and the same-box ratio table.
 #   L (ABL=1, default off; ABL_ROWS=1x8192:8,.. limits the rows): the ablation ladders (bench/ablation.py) with kda-b200/stage/kda_b200_abl_cache.tgz
 #     (tools/precompile.py --cells=abl) installed too; tirx rows' SOTA from a --sota-only run in the TIRx env (when S installed it), k32 rows' from S2.
+#   T (TRACE=1, default off): in-kernel trace (tools/ktrace.py) of TRACE_ARMS=a,b,.. (default: the ladder TRACE_LADDER, "1x8192:32 chain legs"),
+#     TRACE_SHAPE=1x8192:32 optional; twins from kda-b200/stage/kda_b200_trace_cache.tgz when present (tools/ktrace.py --precompile), else
+#     compiled on the box; outputs in e2e_trace.tgz.
+#   N (NCU=1, default off): ncu (tools/ncu.py profile, one profiled call per arm) of NCU_ARMS (default: the ladder NCU_LADDER, same default);
+#     NCU_BIN=/usr/local/cuda/bin/ncu; needs a box that exposes the counters; outputs in e2e_ncu.tgz.
 # Precompiled CuTe cache expected at kda-b200/stage/kda_b200_cache.tgz (tools/precompile.py on any GPU with CUTE_DSL_ARCH=sm_100a).
 set -u
 cd /root/fq
@@ -95,6 +100,29 @@ if [ "${ABL:-0}" = 1 ] && [ "$(left)" -gt 120 ]; then
     grp_timeout $(( $(left) - 60 )) "$OUT/e2e_abl.log" $PYF -u bench/ablation.py --cache $C${CA:+,$CA} ${ABL_ROWS:+--rows "$ABL_ROWS"} \
         --sota "$OUT/e2e_abl_sota_tirx.jsonl" "$OUT/e2e_sota_k32.jsonl" --out "$OUT/e2e_abl.jsonl" --deadline $(( END - 90 ))
     grep "^ROW\|Traceback" "$OUT/e2e_abl.log" | tail -10
+fi
+if [ "${TRACE:-0}" = 1 ] && [ "$(left)" -gt 120 ]; then
+    CT=$K/stage/kda_b200_trace_cache.tgz
+    [ -f $CT ] || { echo "   !! no $CT: the traced twins compile on first use"; CT=""; }
+    if [ -n "${TRACE_ARMS:-}" ]; then TSEL=(--arms "$TRACE_ARMS"); else TSEL=(--ladder "${TRACE_LADDER:-1x8192:32 chain legs}"); fi
+    phase "T in-kernel trace ${TSEL[*]}"
+    grp_timeout $(( $(left) - 60 )) "$OUT/e2e_trace.log" $PYF -u tools/ktrace.py "${TSEL[@]}" ${TRACE_SHAPE:+--shape $TRACE_SHAPE} \
+        --cache $C${CT:+,$CT} --time --prec --out-dir "$OUT/e2e_trace"
+    tail -12 "$OUT/e2e_trace.log" | cut -c1-240
+    ( cd "$OUT" && tar czf e2e_trace.tgz e2e_trace )
+fi
+if [ "${NCU:-0}" = 1 ] && [ "$(left)" -gt 120 ]; then
+    NB=${NCU_BIN:-/usr/local/cuda/bin/ncu}
+    if [ -x "$NB" ]; then
+        if [ -n "${NCU_ARMS:-}" ]; then NSEL=(--arms "$NCU_ARMS"); else NSEL=(--ladder "${NCU_LADDER:-1x8192:32 chain legs}"); fi
+        phase "N ncu ${NSEL[*]}"
+        grp_timeout $(( $(left) - 60 )) "$OUT/e2e_ncu.log" $PYF -u tools/ncu.py "${NSEL[@]}" ${NCU_SHAPE:+--shape $NCU_SHAPE} --cache $C \
+            --ncu "$NB" --out-dir "$OUT/e2e_ncu" --name ncu profile
+        tail -20 "$OUT/e2e_ncu.log" | cut -c1-240
+        ( cd "$OUT" && tar czf e2e_ncu.tgz e2e_ncu )
+    else
+        echo "   !! NCU=1 but no ncu at $NB"
+    fi
 fi
 phase "C summary"
 $PYF - "$OUT/e2e_time.jsonl" "$OUT/e2e_prec.jsonl" > "$OUT/e2e_summary.txt" 2>&1 <<'PYEOF'

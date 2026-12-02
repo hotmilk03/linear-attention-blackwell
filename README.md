@@ -98,7 +98,7 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 | `kda_b200/cubin/` | prebuilt cubins of `csrc/` for sm_100a (B200) and sm_120a (RTX 5090 dry runs) | 16 `.cubin`; `tools/build_cubins.py --check` rebuilds them to identical SASS (the two ablation-only `cp38_*` were built with CUDA 12.8: set `CP_NVCC_12_8` to reproduce them to the same SASS; CUDA 13 differs only in integer / control instructions) |
 | `bench/` | the B200 scoreboard runner, the ablation ladders and their inputs | `run.py` (time with a CUDA graph, FP64 precision, output digest; `prec_match` vs the reference); `ablation.py` (the ablation ladders: every step timed in the same rotated rounds, FP64 precision vs k8, SM clock, Δ prev / Δ base / × SOTA table); `ladders.json` (the rows and their steps, each step's levers); `ablation_reference.json` (the old measured numbers of every step, with their source rounds); `inputs.py` (seeded inputs); `data/kimi48_gate_L5_L17.npz` (Kimi-Linear-48B layer-5 gate parameters); `reference_prec.json` (FP64 o_max / s_max of each routed cell); `sota_run.py` (the SOTA side: times, precision, same-box ratio); `sota_reference.json` (every SOTA arm's scoreboard time per cell); `scoreboard_old.json` (part 2 of RESULTS.md) |
 | `tests/` | FP64 reference and the $0 regression checks (no B200 needed) | `reference.py` (exact FP64 KDA, precision metric); `launchlog.py` (logs every fwd call, CuTe kernel call and driver launch); `launches.py` (runs the package in dry mode on the cells of a reference log); `compare.py` (`launches`: the same launch sequence; `cubins`: byte-identical CuTe cubins); `ref/` (reference launch logs for the five cell groups, cubin sha256 per kernel, router decisions); `test_batch.py` (the B > 1 router vs its reference decisions); `test_levers.py` (every single-lever ladder step rebuilt with `with_levers` equals its arm) |
-| `tools/` | build and rental helpers | `precompile.py` (compile every routed CuTe kernel, or with `--cells=abl` every ladder arm, on any GPU with a spoofed B200, pack a cache tarball); `build_cubins.py` (rebuild `kda_b200/cubin` from `csrc`); `elfx.py` (extract cubins from a compiled object); `remote_b200.sh` (the end-to-end run on a rented B200); `result_tables.py` (writes RESULTS.md); `rent/` (rental queue for Verda / vast B200 boxes with your own credentials and config; see `tools/rent/README.md`) |
+| `tools/` | build, profiling and rental helpers | `ktrace.py` / `trace_parse.py` (in-kernel trace twins → chain-leg tables), `ncu.py` / `ncu_parse.py` (one profiled call per arm → metric table); `precompile.py` (compile every routed CuTe kernel, or with `--cells=abl` every ladder arm, on any GPU with a spoofed B200, pack a cache tarball); `build_cubins.py` (rebuild `kda_b200/cubin` from `csrc`); `elfx.py` (extract cubins from a compiled object); `remote_b200.sh` (the end-to-end run on a rented B200); `result_tables.py` (writes RESULTS.md); `rent/` (rental queue for Verda / vast B200 boxes with your own credentials and config; see `tools/rent/README.md`) |
 | `models/` | $0 cost models of the kernel (no GPU; numbers measured on B200 are constants with their source round) | `ceiling.py` (offloading-aware ceiling table: chain / ring / server-supply floors per level and shape); `prep_structure.py` (prep record cost: issue / smem ledger, k-curve, structural options) + `mva.py` (exact MVA of the closed server network); `h16_price.py` (CP H16 pricing on the refit model; `data/` holds the fitted parameters and bootstrap sets); `server_supply/srvsim.py` (dataflow model of server supply on the kernel's own plan code) + `fit*.py` / `sens*.py` (its calibrations). Outputs go to `models/out/`. |
 | `sota/` | the SOTA kernels of the scoreboard, called through FlashInfer on the same inputs and state contract | `__init__.py` (arms `frost`, `frost_k32`, `cake_cp`, `cake_cp_k32`, `smallbh_fp32`, `tirx`, `inst`, `auto`; `candidates(T, H)` = the per-cell comparison set); `install_tirx.sh` (adds apache-tvm + tirx-kernels and a prebuilt sm_100a JIT cache); `vendor/` (the tirx-kernels wheel and cache, see its README) |
 | `licenses/` | upstream licenses | FlashInfer (Apache-2.0), kda-for-kda (MIT), tirx-kernels (Apache-2.0 AND BSD-3-Clause AND MIT, with NOTICE) |
@@ -195,6 +195,38 @@ block. The table gives µs, the old µs from `bench/ablation_reference.json`, Δ
 divided by the denominator's (FP64 reference), and GHz. The frost / cake / inst SOTA arms run in the same rounds; tirx and the *_k32
 arms come from `--sota` files. The old numbers mix rounds on the extension steps; each one names its source round.
 
+## Profiling
+
+**In-kernel trace** (`tools/ktrace.py`). Builds an arm's measurement twin (the same knobs plus the trace bits), runs it next to the
+untraced arm, checks the two bitwise, and turns the clock64 stamps into a chain-leg table (one step: snapshot, -> MMA1-U, MMA1-U,
+U2->R, -> MMA4a, MMA4a, wait; classes cuda / tc / issue / wait) and a per-CTA start / exit table. Cycles become ns with the
+same launch's in-kernel clock.
+```
+python tools/ktrace.py --ladder "1x8192:32 chain legs" --cache stage/kda_b200_cache.tgz --time --prec --out-dir tr/
+python tools/ktrace.py --arms route:x5mn_w3,route:lzf5dx_rahWTME_x5rnq1_w4+lz=0 --shape 1x8192:32 --out-dir tr/
+python tools/ktrace.py --parse "tr/*.npz"                          # tables again from the npz, no GPU
+```
+- Twin families: RA hybrids on `persistent` get the per-chunk chain stamps + per-CTA start / exit log (+ ring log up to 64 chains);
+  every other arm gets the trace build. RA hybrids on `persistent_cph` cannot be traced (use `route:rah_x5rnq1_w3@persistent`).
+- The kernel decides what composes: `CUTE_DSL_ARCH=sm_100a python tools/ktrace.py --precompile stage/tr --all` compiles every twin on
+  any GPU and packs `kda_b200_trace_cache.tgz`. 49 of 61 arms build at their table shape; the H96 8K hybrids (and three others) exceed
+  the trace buffer there: pass a shorter `--shape`. Legs come from the first 16K tokens (RA hybrids) / 12K tokens (others) of each chain.
+- Outputs: `chain_legs.csv` / `.md` (columns of `profiles/chain_legs_tr1.csv`), `legs_<arm>.csv`, `ctas_<arm>.csv`, `<arm>.npz`, `trace.jsonl`.
+- Trust a trace only if `twin bitwise` is True.
+
+**ncu** (`tools/ncu.py`). Each arm is built and warmed outside the profiled window; one call per arm is profiled inside an NVTX
+range, so rows are assigned to arms by range.
+```
+python tools/ncu.py --arms route:x5mn_w3,route:x5rnq1_w3 --shape 1x8192:32 --out-dir nc/ --base route:x5mn_w3 profile
+python tools/ncu.py parse nc/ncu.raw.csv --log nc/ncu.log --base route:x5mn_w3      # no GPU
+python tools/ncu.py --arms route:x5mn_w3,route:x5rnq1_w3 --map map.json count       # kernels per call, no ncu
+```
+- Clock and cache control are off (the defaults lock the base clock and flush L2). Needs a box that exposes the counters.
+- Table: main kernel µs, call µs, SM GHz, TC busy (chain SM / GPU), warp instructions, max-SMSP issue, smem bank conflicts and
+  wavefronts per request, stalls, L2 hit; deltas vs the base arm.
+- On a rented B200: `TRACE=1` / `NCU=1` in `tools/remote_b200.sh` (`TRACE_ARMS` / `NCU_ARMS`, default the chain-legs ladder).
+- Neither tool has run on a B200 yet: the parsers are checked against the tr1 / abln raw outputs, the run paths only in 5090 dry mode.
+
 ## Checks
 
 **Free, on an RTX 5090 node.** Dry mode spoofs a B200: the CuTe kernels become no-ops, and the raw-CUDA back ends really run.
@@ -211,6 +243,7 @@ python tools/precompile.py /tmp/stage_abl /tmp/kda_b200_abl_cache.tgz --cells=ab
 python tests/compare.py cubins /tmp/kda_b200_abl_cache.tgz tests/ref/cubins_abl.json
 python bench/ablation.py --dry --rounds 2 --reps 2                                      # the ablation flow (numbers meaningless)
 python tests/test_levers.py                             # single-lever ladder steps == their arms (no GPU)
+python tests/test_profiling.py                          # trace / ncu parsers vs the tr1 / abln raw outputs (no GPU)
 python tools/build_cubins.py --check                    # same SASS; the 2 cp38 cubins: same SASS only with CP_NVCC_12_8=<CUDA 12.8 nvcc>,
                                                         # else 'integer/control-only SASS difference' (same MMA / memory / conversion counts)
 python tests/test_batch.py                              # the B > 1 router, decision by decision (no GPU)

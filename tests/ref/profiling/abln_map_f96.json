@@ -1,0 +1,48 @@
+{
+ "group": "f96",
+ "row": "1x8192:96",
+ "arms": [
+  {
+   "arm": "k8",
+   "row": "1x8192:96",
+   "n_kernels": 0,
+   "kernels": []
+  },
+  {
+   "arm": "s5m_w2",
+   "row": "1x8192:96",
+   "n_kernels": 2,
+   "kernels": [
+    "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native",
+    "kernel_cutlass__pkd_TiledMMA_ThrLayoutVMNK11110000_PermutationMNK____MMAAtom_ThrID10_ShapeMNK1283216_TVLayoutA1128161281"
+   ]
+  },
+  {
+   "arm": "s2m_w2",
+   "row": "1x8192:96",
+   "n_kernels": 2,
+   "kernels": [
+    "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native",
+    "kernel_cutlass__pkd_TiledMMA_ThrLayoutVMNK11110000_PermutationMNK____MMAAtom_ThrID10_ShapeMNK1283216_TVLayoutA1128161281"
+   ]
+  },
+  {
+   "arm": "x2m_w2",
+   "row": "1x8192:96",
+   "n_kernels": 2,
+   "kernels": [
+    "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native",
+    "kernel_cutlass__pkd_TiledMMA_ThrLayoutVMNK11110000_PermutationMNK____MMAAtom_ThrID10_ShapeMNK1283216_TVLayoutA1128161281"
+   ]
+  },
+  {
+   "arm": "x2mq1_w2",
+   "row": "1x8192:96",
+   "n_kernels": 2,
+   "kernels": [
+    "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native",
+    "kernel_cutlass__pkd_TiledMMA_ThrLayoutVMNK11110000_PermutationMNK____MMAAtom_ThrID10_ShapeMNK1283216_TVLayoutA1128161281"
+   ]
+  }
+ ]
+}

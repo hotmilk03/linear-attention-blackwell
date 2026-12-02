@@ -1,0 +1,29 @@
+==WARNING== Unable to access the following 6 metrics: ctc__rx_bytes_data_user.sum, ctc__rx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__rx_bytes_data_user.sum.per_second, ctc__tx_bytes_data_user.sum, ctc__tx_bytes_data_user.sum.pct_of_peak_sustained_elapsed, ctc__tx_bytes_data_user.sum.per_second.
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 0: 0%....50%....100% - 34 passes
+NCU RUN OK stk 1x8192:32
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 1: 0%....50%....100% - 34 passes
+NCU RUN OK k5g 1x8192:32
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 2: 0%....50%....100% - 34 passes
+NCU RUN OK k5g_dsb 1x8192:32
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 3: 0%....50%....100% - 34 passes
+NCU RUN OK k6 1x8192:32
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 4: 0%....50%....100% - 34 passes
+NCU RUN OK k8 1x8192:32
+==PROF== Profiling "vectorized_elementwise_kernel" - 5: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 6: 0%....50%....100% - 34 passes
+NCU RUN OK s5m_w3 1x8192:32
+==PROF== Profiling "vectorized_elementwise_kernel" - 7: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 8: 0%....50%....100% - 34 passes
+NCU RUN OK g5m_w3 1x8192:32
+==PROF== Profiling "vectorized_elementwise_kernel" - 9: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 10: 0%....50%....100% - 34 passes
+NCU RUN OK d5m_w3 1x8192:32
+==PROF== Profiling "vectorized_elementwise_kernel" - 11: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 12: 0%....50%....100% - 34 passes
+NCU RUN OK e5m_w3 1x8192:32
+==PROF== Profiling "vectorized_elementwise_kernel" - 13: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 14: 0%....50%....100% - 34 passes
+NCU RUN OK x5mn_w3 1x8192:32
+==PROF== Profiling "vectorized_elementwise_kernel" - 15: 0%....50%....100% - 34 passes
+==PROF== Profiling "kernel_cutlass__pkd_TiledMMA_..." - 16: 0%....50%....100% - 34 passes
+NCU RUN OK x5rnq1_w3 1x8192:32

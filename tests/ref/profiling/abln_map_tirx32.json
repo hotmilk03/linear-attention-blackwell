@@ -1,0 +1,12 @@
+{
+ "group": "tirx32",
+ "row": "1x8192:32",
+ "arms": [
+  {
+   "arm": "tirx1",
+   "row": "1x8192:32",
+   "n_kernels": 0,
+   "kernels": []
+  }
+ ]
+}

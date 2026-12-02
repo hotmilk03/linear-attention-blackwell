@@ -1,0 +1,62 @@
+{
+ "shape": "1x8192:32",
+ "rows": [
+  {
+   "arm": "s5m_w3",
+   "label": "stock hybrid f = 1",
+   "kind": "htr",
+   "call_us": 250.128,
+   "bitwise": true,
+   "o_max": 0.005099822092885683,
+   "G": 148,
+   "nch": 32
+  },
+  {
+   "arm": "x5mn_w3",
+   "label": "tuned k8",
+   "kind": "htr",
+   "call_us": 209.541,
+   "bitwise": true,
+   "o_max": 0.004723312676628217,
+   "G": 148,
+   "nch": 32
+  },
+  {
+   "arm": "x5rnq1_w3",
+   "label": "+ WS1",
+   "kind": "htr",
+   "call_us": 197.526,
+   "bitwise": true,
+   "o_max": 0.004723312676628217,
+   "G": 148,
+   "nch": 32
+  },
+  {
+   "arm": "rah_x5rnq1_w3",
+   "label": "+ RA",
+   "kind": "clg",
+   "call_us": 177.459,
+   "bitwise": true,
+   "o_max": 0.004743352079679125,
+   "chunks": 256
+  },
+  {
+   "arm": "rahWTME_x5rnq1_w3",
+   "label": "+ WTM . E",
+   "kind": "clg",
+   "call_us": 171.771,
+   "bitwise": true,
+   "o_max": 0.004743352079679125,
+   "chunks": 256
+  },
+  {
+   "arm": "lzf5dx_rahWTME_x5rnq1_w4",
+   "label": "+ lz frame (route)",
+   "kind": "clg",
+   "call_us": 168.154,
+   "bitwise": true,
+   "o_max": 0.00481458564160572,
+   "chunks": 256
+  }
+ ]
+}

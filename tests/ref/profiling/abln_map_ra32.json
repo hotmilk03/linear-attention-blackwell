@@ -1,0 +1,28 @@
+{
+ "group": "ra32",
+ "row": "1x8192:32",
+ "arms": [
+  {
+   "arm": "rah_x5rnq1_w3",
+   "row": "1x8192:32",
+   "n_kernels": 0,
+   "kernels": []
+  },
+  {
+   "arm": "rp5n_ra",
+   "row": "1x8192:32",
+   "n_kernels": 1,
+   "kernels": [
+    "kernel_cutlass__pkd_TiledMMA_ThrLayoutVMNK11110000_PermutationMNK____MMAAtom_ThrID10_ShapeMNK1283216_TVLayoutA1128161281"
+   ]
+  },
+  {
+   "arm": "rp5n",
+   "row": "1x8192:32",
+   "n_kernels": 1,
+   "kernels": [
+    "kernel_cutlass__pkd_TiledMMA_ThrLayoutVMNK11110000_PermutationMNK____MMAAtom_ThrID10_ShapeMNK1283216_TVLayoutA1128161281"
+   ]
+  }
+ ]
+}
