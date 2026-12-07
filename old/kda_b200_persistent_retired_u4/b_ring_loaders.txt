@@ -1,0 +1,620 @@
+# ==== U4 step b: ring-loader variants no arm uses (cut from branch unify @7bc71bd)
+
+# ---- gen/prep_copy.tmpl:293-561 -- the d32 V2 SERVED-instance block of the ra warp (its body is the WS37 0 v2 ring loader;
+#      under WS37 1 it traces to nothing).  Still emitted in copy 1 (SRG 0: x4m_w2 / x4m_w3 / x2m_w2 / x5mn_w3 / x5rn_w3 and the
+#      s/g/d/e ladder hybrids after U3, lk8.json route:x4m_w2|module=persistent); no longer emitted in copies 2 / 3 (SRG 1: every
+#      SRQH / SF / cp2SJ context runs WS37 1).  Template parameter ws0_loader (emit.py COPIES); the text below is that block as it
+#      stood (it stays in the template, now inside #@if ws0_loader).
+
+        if cutlass.const_expr(V32 == 1):
+            # d32 V2 SERVED instance of a chain CTA (ra warp; role level, no per-chunk branch anywhere): records j = 0 .. of this
+            # instance, chunks c = inst + 5 j, ring rid = CTA * 5 + inst * GI, served index n = j * RM + inst * RI, slot = n mod D
+            # (re-read from the header every record, as d31: carried n / slot / pointers flipped the whole kernel into a spilling
+            # allocation, DESIGN.md §4.1).  Per record: [EP: poll ready[slot] > n] -> RFREE / SFREE(c - 5)
+            # (pk30's guards) -> [no EP: poll] -> fence.acq_rel.gpu was taken after the poll -> fence.proxy.async.global -> pk30's
+            # five bulk loads onto TAB (A + GT + BT) and QK (B + D) -> EC: wait this instance's own TAB / QK completion (the loads
+            # landed in smem; the slot's bytes are no longer read) -> fence.proxy.async.global -> st.release.gpu cons[slot] = n + 1.
+            # DC: the DUMP record of (piece CTA, chunk c) behind RFREE / SFREE, no poll, no consumed (pk30's REPLAY).
+            if cutlass.const_expr(WS37 == 0):
+                q32rp = (cutlass.Int32(MASK31) >> inst) & 1
+                if q32rp != 0:
+                    r32pp = cutlass.Int32(1)
+                    r32lp = cutlass.Int32(0)
+                    r32nr = ((cute.arch.make_warp_uniform(sptn[q30k0]) + C - 1) // C - inst + STAGES - 1) // STAGES
+                    if cutlass.const_expr(DC32 == 1):
+                        r32db = (expt.iterator.toint() + cutlass.Int64(WS_HDR) + (cutlass.Int64(cute.make_tensor(cute.recast_ptr(
+                            expt.iterator, dtype=cutlass.Int64), cute.make_layout((WS_NP,)))[q31s]) + cutlass.Int64(inst))
+                            * cutlass.Int64(WS_REC))
+                    if cutlass.const_expr(HYT32 == 1):
+                        t32fr = cutlass.Int64(0)
+                        t32rd = cutlass.Int64(0)
+                        t32ld = cutlass.Int64(0)
+                        t32ok = cutlass.Int32(0)
+                        t32h1 = cutlass.Int32(0)
+                        t32h2 = cutlass.Int32(0)
+                        t32h3 = cutlass.Int32(0)
+                        t32g0 = _p32_gt()
+                        t32c0 = _p31_clk()
+                        t32lp = t32c0
+                        if cutlass.const_expr(FH34 == 1):
+                            # d34 FH state in one register tensor (the loop body writes no new names: P34_ 0 keeps pk33's loop-carried set)
+                            # 0 landing time of the previous record, 1 late arrivals, 2 measured-lead sum, 3 leads < 1,800, 4 start-up, 5 test
+                            t34f = cute.make_rmem_tensor((6,), cutlass.Int64)
+                            t34f[0] = t32c0
+                            t34f[1] = cutlass.Int64(0)
+                            t34f[2] = cutlass.Int64(0)
+                            t34f[3] = cutlass.Int64(0)
+                            t34f[4] = cutlass.Int64(0)
+                            t34f[5] = cutlass.Int64(0)
+                    r33ok = cutlass.Int32(0)        # d33 MR: record j's ready was already acquired by record j - 1's merged fence
+                    for r32j in cutlass.range(r32nr, unroll=1):
+                        if plw == p3_ra:
+                            r32d = cute.arch.make_warp_uniform(q31h[HY_WR])
+                            r32rid = q31s * STAGES + inst * cute.arch.make_warp_uniform(q31h[HY_GI])
+                            r32x = r32j * cute.arch.make_warp_uniform(q31h[HY_RM]) + inst * cute.arch.make_warp_uniform(q31h[HY_RI])
+                            r32sl = r32x % r32d
+                            r32cn = (expt.iterator.toint() + cutlass.Int64(q31h[HY_CNT])
+                                     + cutlass.Int64(r32rid) * cutlass.Int64(HY_CNTB))
+                            r32rp = r32cn + cutlass.Int64(4) * cutlass.Int64(r32sl)
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == p3_ra, lane, inst + STAGES * r32j, 64)  # R_BEG (d36 HTR)
+                            if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                t32a = _p31_clk()
+                                t32b = t32a
+                            if cutlass.const_expr(JIT31 == 1):
+                                _p31_nsleep(((r32j * 40503 + inst * 977 + q31s * 131) & 255) * 4)
+                            if cutlass.const_expr(MR33 == 1):
+                                # d33 MR: poll + acquire only when the previous record's merged fence did not already acquire this one
+                                if r33ok == 0:
+                                    r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                    while r32v <= r32x:
+                                        _s4_sleep()
+                                        r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                    _s4_fence_acqrel_gpu()
+                                    cute.arch.sync_warp()
+                                if cutlass.const_expr(HYT32 == 1):
+                                    t32b = _p31_clk()
+                                    t32rd = t32rd + (t32b - t32a)
+                                    if cutlass.const_expr(FH34 == 1):
+                                        if r32j == 0:
+                                            t34f[4] = t32b - t32a
+                            if cutlass.const_expr(EP32 == 1 and DC32 == 0 and MR33 == 0):
+                                r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    if r32v > r32x:
+                                        t32ok = t32ok + 1
+                                while r32v <= r32x:
+                                    _s4_sleep()
+                                    r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                _s4_fence_acqrel_gpu()
+                                cute.arch.sync_warp()
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    t32b = _p31_clk()
+                                    t32rd = t32rd + (t32b - t32a)
+                                    if cutlass.const_expr(FH34 == 1):
+                                        if r32j == 0:
+                                            t34f[4] = t32b - t32a
+                            if cutlass.const_expr(SEP35 == 1):
+                                # f35 SEP: the separate prep kernel's ready flag of (this chain CTA, chunk inst + 5 j): relaxed polls,
+                                # then fence.acq_rel.gpu + warp sync (d32 EP's acquire pattern), before the stage-free wait
+                                r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(
+                                    expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
+                                    + cutlass.Int64(q31s * SEP35_STRIDE + inst + STAGES * r32j) * cutlass.Int64(4)))
+                                while r32v == 0:
+                                    _s4_sleep()
+                                    r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(
+                                        expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
+                                        + cutlass.Int64(q31s * SEP35_STRIDE + inst + STAGES * r32j) * cutlass.Int64(4)))
+                                _s4_fence_acqrel_gpu()
+                                cute.arch.sync_warp()
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == p3_ra, lane, inst + STAGES * r32j, 65)  # R_RDY (d36 HTR)
+                            if cutlass.const_expr(FH34 == 1):
+                                # d34 FH: is the stage already free (the ring warp arrives after the chain released it)?
+                                t34f[5] = cutlass.Int64(cutlass.Int32(cute.arch.mbarrier_test_wait(mb + MBR_RFREE + inst, r32pp))
+                                                        & cutlass.Int32(cute.arch.mbarrier_test_wait(mb + MBR_SFREE + inst, r32pp)))
+                            cute.arch.mbarrier_wait(mb + MBR_RFREE + inst, r32pp)
+                            cute.arch.mbarrier_wait(mb + MBR_SFREE + inst, r32pp)
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == p3_ra, lane, inst + STAGES * r32j, 66)  # R_FR (d36 HTR)
+                            if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                t32c = _p31_clk()
+                                t32fr = t32fr + (t32c - t32b)
+                                if cutlass.const_expr(FH34 == 1):
+                                    if r32j > 0:
+                                        if t34f[5] != 0:
+                                            t34f[1] = t34f[1] + 1
+                                        else:
+                                            t34f[2] = t34f[2] + (t32c - t34f[0])
+                                            if t32c - t34f[0] < 1800:
+                                                t34f[3] = t34f[3] + 1
+                                if r32j > 0:
+                                    t32gp = t32c - t32lp
+                                    if t32gp < 1600:
+                                        t32h1 = t32h1 + 1
+                                    if t32gp < 2400:
+                                        t32h2 = t32h2 + 1
+                                    if t32gp < 3200:
+                                        t32h3 = t32h3 + 1
+                            if cutlass.const_expr(EP32 == 0 and DC32 == 0 and MR33 == 0):
+                                r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    if r32v > r32x:
+                                        t32ok = t32ok + 1
+                                while r32v <= r32x:
+                                    _s4_sleep()
+                                    r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                _s4_fence_acqrel_gpu()
+                                cute.arch.sync_warp()
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    t32d = _p31_clk()
+                                    t32rd = t32rd + (t32d - t32c)
+                                    t32c = t32d
+                            with cute.arch.elect_one():
+                                if cutlass.const_expr(DC32 == 1):
+                                    r32g = r32db + cutlass.Int64(r32j) * cutlass.Int64(STAGES * WS_REC)
+                                else:
+                                    r32g = (expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
+                                            + (cutlass.Int64(_cp_rid(r32rid, q31s, q31h, CPD)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(WS_REC))
+                                r32s = cutlass.Int32(arena.iterator.toint()) + inst * SB
+                                r32t = cutlass.Int32((mb + MBR_TAB + inst).toint())
+                                r32q = cutlass.Int32((mb + MBR_QK + inst).toint())
+                                _s4_fence_async_global()
+                                if cutlass.const_expr(C2 != 0):
+                                    if cutlass.const_expr(RAHC != 0):
+                                        # c17h RAH x C16B: + R_C..R_D (H' slot + G') on TAB(c) as ONE copy, the REPLAY loader's C16B grouping: the P1 lag-1 cross term
+                                        # (MMA4b on b_c16g0 at R_D) is issued after MMA1-U(c), before the QK(c) wait (DESIGN F1)
+                                        cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_TAB + inst, N_A + N_GT + N_BT + N_C + N_D)
+                                        _bulk_g2s(r32s + R_C, r32g + R_C, r32t, N_C + N_D)    # H' slot (R_C) + G' (R_D)
+                                    else:
+                                        cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_TAB + inst, N_A + N_GT + N_BT)
+                                    _bulk_g2s(r32s + R_A, r32g + R_A, r32t, N_A)          # qd / kd
+                                    _bulk_g2s(cutlass.Int32(s_gt5.iterator.toint()) + inst * (D * 4), r32g + R_GT, r32t, N_GT)    # gt
+                                    _bulk_g2s(cutlass.Int32(s_btb5.iterator.toint()) + inst * (C * 2), r32g + R_BT, r32t, N_BT)   # beta bf16
+                                    if cutlass.const_expr(RAHC != 0):
+                                        cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_QK + inst, N_B)
+                                        _bulk_g2s(r32s + R_B, r32g + R_B, r32q, N_B)          # ft + Gram image (c17h: R_C..R_D on TAB)
+                                    else:
+                                        cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_QK + inst, N_B + N_D)
+                                        _bulk_g2s(r32s + R_B, r32g + R_B, r32q, N_B)          # ft + Gram image
+                                        _bulk_g2s(r32s + R_D, r32g + R_D, r32q, N_D)          # inv' (A1)
+                                    if cutlass.const_expr(RAH40 != 0):
+                                        # rah RAH: u of record j (its U ring slot) -> the V slot, completing VFULL(inst) (a ring chunk has no V TMA)
+                                        cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_VFULL + inst, RAH_UB)
+                                        _bulk_g2s(r32s + OFF_V, expt.iterator.toint() + cutlass.Int64(q31h[HY_U])
+                                                  + (cutlass.Int64(_cp_urid(r32rid, q31s, q31h, CPD)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(RAH_UB),
+                                                  cutlass.Int32((mb + MBR_VFULL + inst).toint()), RAH_UB)
+                                else:
+                                    # d33 XB, a base without C2: the chain's chunk-start barrier is QK -> all five loads complete QK
+                                    cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_QK + inst, N_A + N_GT + N_BT + N_B + N_D)
+                                    _bulk_g2s(r32s + R_A, r32g + R_A, r32q, N_A)          # qd / kd
+                                    _bulk_g2s(cutlass.Int32(s_gt5.iterator.toint()) + inst * (D * 4), r32g + R_GT, r32q, N_GT)    # gt
+                                    _bulk_g2s(cutlass.Int32(s_btb5.iterator.toint()) + inst * (C * 2), r32g + R_BT, r32q, N_BT)   # beta bf16
+                                    _bulk_g2s(r32s + R_B, r32g + R_B, r32q, N_B)          # ft + Gram image
+                                    _bulk_g2s(r32s + R_D, r32g + R_D, r32q, N_D)          # inv (no A1) / inv' (A1)
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == p3_ra, lane, inst + STAGES * r32j, 67)  # R_LI (d36 HTR)
+                            if cutlass.const_expr(MR33 == 1):
+                                # d33 MR: one relaxed test of ready(record j + 1) now; its latency overlaps the landing of record j
+                                r33ok = cutlass.Int32(0)
+                                if r32j + 1 < r32nr:
+                                    r33x = ((r32j + 1) * cute.arch.make_warp_uniform(q31h[HY_RM])
+                                            + inst * cute.arch.make_warp_uniform(q31h[HY_RI]))
+                                    r33v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32cn + cutlass.Int64(4) * cutlass.Int64(r33x % r32d)))
+                                    if r33v > r33x:
+                                        r33ok = cutlass.Int32(1)
+                            if cutlass.const_expr(DC32 == 0):
+                                # EC: this instance's own loads of record j landed (TAB / QK complete: every byte of the slot read)
+                                if cutlass.const_expr(C2 != 0):
+                                    cute.arch.mbarrier_wait(mb + MBR_TAB + inst, r32lp)
+                                cute.arch.mbarrier_wait(mb + MBR_QK + inst, r32lp)
+                                if cutlass.const_expr(RAH40 != 0):
+                                    # rah RAH: ... and its u (VFULL: the U ring slot was read) before cons(n) lets the dumper reuse the slot
+                                    cute.arch.mbarrier_wait(mb + MBR_VFULL + inst, r32lp)
+                                if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                    _tr_ev(tprobe, plw == p3_ra, lane, inst + STAGES * r32j, 68)  # R_LD (d36 HTR)
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    t32lp = _p31_clk()
+                                    t32ld = t32ld + (t32lp - t32c)
+                                    if cutlass.const_expr(FH34 == 1):
+                                        t34f[0] = t32lp
+                            if cutlass.const_expr(DC32 == 0 and MR33 == 0):
+                                if cutlass.const_expr(JIT31 == 1):
+                                    _p31_nsleep(((r32j * 2654435 + inst * 97 + q31s * 13) >> 4) & 508)
+                                with cute.arch.elect_one():
+                                    _s4_fence_async_global()
+                                    _s4_st_rel(r32cn + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(r32sl), r32x + 1)
+                            if cutlass.const_expr(MR33 == 1):
+                                # d33 MR: release cons(j) -- merged with the acquire of ready(j + 1) when the test saw it
+                                if cutlass.const_expr(JIT31 == 1):
+                                    _p31_nsleep(((r32j * 2654435 + inst * 97 + q31s * 13) >> 4) & 508)
+                                with cute.arch.elect_one():
+                                    _s4_fence_async_global()
+                                if r33ok != 0:
+                                    _s4_fence_acqrel_gpu()
+                                    cute.arch.sync_warp()
+                                    with cute.arch.elect_one():
+                                        _s4_st_rlx(r32cn + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(r32sl), r32x + 1)
+                                else:
+                                    with cute.arch.elect_one():
+                                        _s4_st_rel(r32cn + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(r32sl), r32x + 1)
+                                if cutlass.const_expr(HYT32 == 1):
+                                    t33m = _p31_clk()
+                                    t32rd = t32rd + (t33m - t32lp)
+                                    t32lp = t33m
+                                    if r33ok != 0:
+                                        t32ok = t32ok + 1
+                        if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                            _tr_ev(tprobe, plw == p3_ra, lane, inst + STAGES * r32j, 69)  # R_CN (d36 HTR)
+                        r32pp ^= 1
+                        r32lp ^= 1
+                    if cutlass.const_expr(HYT32 == 1):
+                        if plw == p3_ra:
+                            # the stage of the last record frees once the chain consumed it: ~ the chain's end (HYT2 only)
+                            cute.arch.mbarrier_wait(mb + MBR_RFREE + inst, r32pp)
+                            cute.arch.mbarrier_wait(mb + MBR_SFREE + inst, r32pp)
+                            t32e = _p31_clk()
+                            t32ge = _p32_gt()
+                            with cute.arch.elect_one():
+                                tprobe[q31s * 64 + inst * 10] = t32fr
+                                tprobe[q31s * 64 + inst * 10 + 1] = t32rd
+                                tprobe[q31s * 64 + inst * 10 + 2] = t32ld
+                                tprobe[q31s * 64 + inst * 10 + 3] = cutlass.Int64(r32nr)
+                                tprobe[q31s * 64 + inst * 10 + 4] = t32e - t32c0
+                                tprobe[q31s * 64 + inst * 10 + 5] = cutlass.Int64(t32ok)
+                                if cutlass.const_expr(FH34 == 1):
+                                    # d34 FH words: 6 late arrivals, 7 sum of measured leads, 8 leads < 1,800, 55 + inst start-up
+                                    tprobe[q31s * 64 + inst * 10 + 6] = t34f[1]
+                                    tprobe[q31s * 64 + inst * 10 + 7] = t34f[2]
+                                    tprobe[q31s * 64 + inst * 10 + 8] = t34f[3]
+                                    tprobe[q31s * 64 + 55 + inst] = t34f[4]
+                                else:
+                                    tprobe[q31s * 64 + inst * 10 + 6] = cutlass.Int64(t32h1)
+                                    tprobe[q31s * 64 + inst * 10 + 7] = cutlass.Int64(t32h2)
+                                    tprobe[q31s * 64 + inst * 10 + 8] = cutlass.Int64(t32h3)
+                                tprobe[q31s * 64 + inst * 10 + 9] = t32ge - t32g0
+                                tprobe[q31s * 64 + 50 + inst] = t32g0
+                    q30k1 = q30k0
+
+# ==== U4 step b (SPL37 split ring warp): P37_ bit 12 (SPL37 split ring warp)
+# cut from branch unify @7bc71bd (kernel.py = gen/emit.py output of that revision); retire.py scenario b.
+# Each block: the template text removed (verbatim, template indent), its template lines at that revision, and the kernel.py lines
+# of every copy it was emitted to.  Dedented live code is not listed (only its `if c:` / `else:` header lines, as removed blocks).
+
+# ---- gen/kernel.tmpl:1658-1660 (kernel.py 1659-1661) -- never true: if cutlass.const_expr(SPL37 == 1):
+    if cutlass.const_expr(SPL37 == 1):
+        assert all((NF37 == 0, NRW37 == 0, NCW37 == 0, LC37 == 0, UMID37 == 0, PRI37 == 0, JIT31 == 0)), \
+            "c18s SPL: with RLOG / SLOG / SPR only (its own hand-off; MR's cross-record ready test off)"
+
+# ---- gen/prep_copy.tmpl:2780-3107 (kernel.py copy 1: 10828-11155, copy 2: 13689-14016, copy 3: 16523-16850) -- else never taken: if cutlass.const_expr(SPL37 == 0):
+                    else:
+                        r65w = (p3_ra + 2 * ((r32j - WSJ0) & 1)) & 3      # c18s SPL: owner of record n = r - J0
+                        if plw == r65w:
+                            r32d = cute.arch.make_warp_uniform(q31h[HY_WR])
+                            r32rid = q31s * STAGES + inst * cute.arch.make_warp_uniform(q31h[HY_GI])
+                            r32x = (r32j - WSJ0) * cute.arch.make_warp_uniform(q31h[HY_RM]) + inst * cute.arch.make_warp_uniform(q31h[HY_RI])
+                            r32sl = r32x % r32d
+                            r32cn = (expt.iterator.toint() + cutlass.Int64(q31h[HY_CNT])
+                                     + cutlass.Int64(r32rid) * cutlass.Int64(HY_CNTB))
+                            r32rp = r32cn + cutlass.Int64(4) * cutlass.Int64(r32sl)
+                            if cutlass.const_expr(RLOG37 == 1):
+                                r64b = R64_LOG + ((q31s * STAGES + inst) * R64_LR + r32j) * 32     # c18p RLOG: this record's words
+                                with cute.arch.elect_one():
+                                    tprobe[r64b] = _p32_gt()
+                                    tprobe[r64b + 1] = _p31_clk()
+                                    tprobe[r64b + 13] = cutlass.Int64(cute.arch.smid())
+                            if cutlass.const_expr(SLOG37 == 1):
+                                if r32j == WSJ0:
+                                    with cute.arch.elect_one():
+                                        r65b, _, _ = cute.arch.block_idx()
+                                        tprobe[R65_SL + r65b * R65_SLW + 2 * (20 + inst)] = _p32_gt()
+                                        tprobe[R65_SL + r65b * R65_SLW + 2 * (20 + inst) + 1] = _p31_clk()
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == r67ra, lane, inst + STAGES * r32j, 64)  # R_BEG (d36 HTR)
+                            if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                t32a = _p31_clk()
+                                t32b = t32a
+                            if cutlass.const_expr(JIT31 == 1):
+                                _p31_nsleep(((r32j * 40503 + inst * 977 + q31s * 131) & 255) * 4)
+                            if cutlass.const_expr(MRW64 == 1):
+                                _plog('R64_RING', 'POLL')
+                                # d33 MR: poll + acquire only when the previous record's merged fence did not already acquire this one
+                                if r33ok == 0:
+                                    r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                    if cutlass.const_expr(NRW37 == 0):
+                                        while r32v <= r32x:
+                                            _s4_sleep()
+                                            r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                    _s4_fence_acqrel_gpu()
+                                    cute.arch.sync_warp()
+                                if cutlass.const_expr(HYT32 == 1):
+                                    t32b = _p31_clk()
+                                    t32rd = t32rd + (t32b - t32a)
+                                    if cutlass.const_expr(FH34 == 1):
+                                        if r32j == 0:
+                                            t34f[4] = t32b - t32a
+                            if cutlass.const_expr(EPW64 == 1 and DC32 == 0 and MR33 == 0):
+                                _plog('R64_RING', 'POLL')
+                                r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    if r32v > r32x:
+                                        t32ok = t32ok + 1
+                                if cutlass.const_expr(NRW37 == 0):
+                                    while r32v <= r32x:
+                                        _s4_sleep()
+                                        r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                _s4_fence_acqrel_gpu()
+                                cute.arch.sync_warp()
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    t32b = _p31_clk()
+                                    t32rd = t32rd + (t32b - t32a)
+                                    if cutlass.const_expr(FH34 == 1):
+                                        if r32j == 0:
+                                            t34f[4] = t32b - t32a
+                            if cutlass.const_expr(SEP35 == 1):
+                                # f35 SEP: the separate prep kernel's ready flag of (this chain CTA, chunk inst + 5 j): relaxed polls,
+                                # then fence.acq_rel.gpu + warp sync (d32 EP's acquire pattern), before the stage-free wait
+                                r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(
+                                    expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
+                                    + cutlass.Int64(q31s * SEP35_STRIDE + inst + STAGES * r32j) * cutlass.Int64(4)))
+                                while r32v == 0:
+                                    _s4_sleep()
+                                    r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(
+                                        expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
+                                        + cutlass.Int64(q31s * SEP35_STRIDE + inst + STAGES * r32j) * cutlass.Int64(4)))
+                                _s4_fence_acqrel_gpu()
+                                cute.arch.sync_warp()
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == r67ra, lane, inst + STAGES * r32j, 65)  # R_RDY (d36 HTR)
+                            if cutlass.const_expr(RLOG37 == 1):
+                                r64f = (cutlass.Int32(cute.arch.mbarrier_test_wait(mb + MBR_RFREE + inst, r32pp))
+                                        & cutlass.Int32(cute.arch.mbarrier_test_wait(mb + MBR_SFREE + inst, r32pp)))
+                                with cute.arch.elect_one():
+                                    tprobe[r64b + 2] = _p32_gt()
+                                    tprobe[r64b + 3] = _p31_clk()
+                                    tprobe[r64b + 12] = cutlass.Int64(r64f)      # 1: the stage was already free (the ring warp is late)
+                            if cutlass.const_expr(SLOG37 == 1):
+                                if r32j == WSJ0:
+                                    with cute.arch.elect_one():
+                                        r65b, _, _ = cute.arch.block_idx()
+                                        tprobe[R65_SL + r65b * R65_SLW + 2 * (25 + inst)] = _p32_gt()
+                                        tprobe[R65_SL + r65b * R65_SLW + 2 * (25 + inst) + 1] = _p31_clk()
+                            if cutlass.const_expr(FH34 == 1):
+                                # d34 FH: is the stage already free (the ring warp arrives after the chain released it)?
+                                t34f[5] = cutlass.Int64(cutlass.Int32(cute.arch.mbarrier_test_wait(mb + MBR_RFREE + inst, r32pp))
+                                                        & cutlass.Int32(cute.arch.mbarrier_test_wait(mb + MBR_SFREE + inst, r32pp)))
+                            _plog('R64_RING', 'SPLW')
+                            # c18s SPL: the previous record (the other warp's) LANDED before this owner waits its stage-free / EC phases
+                            # (=> every mbarrier phase this warp waits is the next one of its barrier: no parity alias)
+                            if r32j > WSJ0:
+                                r65f = cute.arch.make_warp_uniform(_s4_ld_rlx(r32cn + cutlass.Int64(HY_SPLF)))
+                                while r65f < r32j - WSJ0:
+                                    _s4_sleep()
+                                    r65f = cute.arch.make_warp_uniform(_s4_ld_rlx(r32cn + cutlass.Int64(HY_SPLF)))
+                            if cutlass.const_expr(PRI37 == 0):
+                                _plog('R64_RING', 'FREE')
+                                cute.arch.mbarrier_wait(mb + MBR_RFREE + inst, r32pp)
+                                cute.arch.mbarrier_wait(mb + MBR_SFREE + inst, r32pp)
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == r67ra, lane, inst + STAGES * r32j, 66)  # R_FR (d36 HTR)
+                            if cutlass.const_expr(RLOGNP == 1):
+                                with cute.arch.elect_one():
+                                    tprobe[r64b + 4] = _p32_gt()
+                                    tprobe[r64b + 5] = _p31_clk()
+                            if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                t32c = _p31_clk()
+                                t32fr = t32fr + (t32c - t32b)
+                                if cutlass.const_expr(FH34 == 1):
+                                    if r32j > 0:
+                                        if t34f[5] != 0:
+                                            t34f[1] = t34f[1] + 1
+                                        else:
+                                            t34f[2] = t34f[2] + (t32c - t34f[0])
+                                            if t32c - t34f[0] < 1800:
+                                                t34f[3] = t34f[3] + 1
+                                if r32j > 0:
+                                    t32gp = t32c - t32lp
+                                    if t32gp < 1600:
+                                        t32h1 = t32h1 + 1
+                                    if t32gp < 2400:
+                                        t32h2 = t32h2 + 1
+                                    if t32gp < 3200:
+                                        t32h3 = t32h3 + 1
+                            if cutlass.const_expr(EP32 == 0 and DC32 == 0 and MR33 == 0):
+                                r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    if r32v > r32x:
+                                        t32ok = t32ok + 1
+                                if cutlass.const_expr(NRW37 == 0):
+                                    while r32v <= r32x:
+                                        _s4_sleep()
+                                        r32v = cute.arch.make_warp_uniform(_s4_ld_rlx(r32rp))
+                                _s4_fence_acqrel_gpu()
+                                cute.arch.sync_warp()
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    t32d = _p31_clk()
+                                    t32rd = t32rd + (t32d - t32c)
+                                    t32c = t32d
+                            if cutlass.const_expr(PRI37 == 0):
+                                with cute.arch.elect_one():
+                                    if cutlass.const_expr(DC32 == 1):
+                                        r32g = r32db + cutlass.Int64(r32j) * cutlass.Int64(STAGES * WS_REC)
+                                    else:
+                                        r32g = (expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
+                                                + (cutlass.Int64(_cp_rid(r32rid, q31s, q31h, CPD)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(WS_REC))
+                                    r32s = cutlass.Int32(arena.iterator.toint()) + inst * SB
+                                    r32t = cutlass.Int32((mb + MBR_TAB + inst).toint())
+                                    r32q = cutlass.Int32((mb + MBR_QK + inst).toint())
+                                    _s4_fence_async_global()
+                                    if cutlass.const_expr(C2 != 0):
+                                        _plog('R64_RING', 'ISSUE_TAB')
+                                        if cutlass.const_expr(RAHC != 0):
+                                            # c17h RAH x C16B: + R_C..R_D (H' slot + G') on TAB(c) as ONE copy, the REPLAY loader's C16B grouping: the P1 lag-1 cross term
+                                            # (MMA4b on b_c16g0 at R_D) is issued after MMA1-U(c), before the QK(c) wait (DESIGN F1)
+                                            cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_TAB + inst, N_A + N_GT + N_BT + N_C + N_D)
+                                            _bulk_g2s(r32s + R_C, r32g + R_C, r32t, N_C + N_D)    # H' slot (R_C) + G' (R_D)
+                                        else:
+                                            cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_TAB + inst, N_A + N_GT + N_BT)
+                                        _bulk_g2s(r32s + R_A, r32g + R_A, r32t, N_A)          # qd / kd
+                                        _bulk_g2s(cutlass.Int32(s_gt5.iterator.toint()) + inst * (D * 4), r32g + R_GT, r32t, N_GT)    # gt
+                                        _bulk_g2s(cutlass.Int32(s_btb5.iterator.toint()) + inst * (C * 2), r32g + R_BT, r32t, N_BT)   # beta bf16
+                                        if cutlass.const_expr(RAHU1 != 0):
+                                            _plog('R64_RING', 'ISSUE_U')      # c18p UMID: u before the QK group
+                                            # rah RAH: u of record j (its U ring slot) -> the V slot, completing VFULL(inst) (a ring chunk has no V TMA)
+                                            cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_VFULL + inst, RAH_UB)
+                                            _bulk_g2s(r32s + OFF_V, expt.iterator.toint() + cutlass.Int64(q31h[HY_U])
+                                                      + (cutlass.Int64(_cp_urid(r32rid, q31s, q31h, CPD)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(RAH_UB),
+                                                      cutlass.Int32((mb + MBR_VFULL + inst).toint()), RAH_UB)
+                                        _plog('R64_RING', 'ISSUE_QK')
+                                        if cutlass.const_expr(RAHC != 0):
+                                            cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_QK + inst, N_B)
+                                            _bulk_g2s(r32s + R_B, r32g + R_B, r32q, N_B)          # ft + Gram image (c17h: R_C..R_D on TAB)
+                                        else:
+                                            cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_QK + inst, N_B + N_D)
+                                            _bulk_g2s(r32s + R_B, r32g + R_B, r32q, N_B)          # ft + Gram image
+                                            _bulk_g2s(r32s + R_D, r32g + R_D, r32q, N_D)          # inv' (A1)
+                                        if cutlass.const_expr(RAHU0 != 0):
+                                            _plog('R64_RING', 'ISSUE_U')
+                                            # rah RAH: u of record j (its U ring slot) -> the V slot, completing VFULL(inst) (a ring chunk has no V TMA)
+                                            cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_VFULL + inst, RAH_UB)
+                                            _bulk_g2s(r32s + OFF_V, expt.iterator.toint() + cutlass.Int64(q31h[HY_U])
+                                                      + (cutlass.Int64(_cp_urid(r32rid, q31s, q31h, CPD)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(RAH_UB),
+                                                      cutlass.Int32((mb + MBR_VFULL + inst).toint()), RAH_UB)
+                                    else:
+                                        # d33 XB, a base without C2: the chain's chunk-start barrier is QK -> all five loads complete QK
+                                        cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_QK + inst, N_A + N_GT + N_BT + N_B + N_D)
+                                        _bulk_g2s(r32s + R_A, r32g + R_A, r32q, N_A)          # qd / kd
+                                        _bulk_g2s(cutlass.Int32(s_gt5.iterator.toint()) + inst * (D * 4), r32g + R_GT, r32q, N_GT)    # gt
+                                        _bulk_g2s(cutlass.Int32(s_btb5.iterator.toint()) + inst * (C * 2), r32g + R_BT, r32q, N_BT)   # beta bf16
+                                        _bulk_g2s(r32s + R_B, r32g + R_B, r32q, N_B)          # ft + Gram image
+                                        _bulk_g2s(r32s + R_D, r32g + R_D, r32q, N_D)          # inv (no A1) / inv' (A1)
+                            else:
+                                # c18p PRI: each region as soon as ITS readers are done -- u after VFREE (identity read), A + GT + BT after RFREE (MMA1-O / decay),
+                                # B + D after SFREE (MMA4); one fence.proxy.async.global after the ready acquire covers every copy below (program order)
+                                r64g = (expt.iterator.toint() + cutlass.Int64(q31h[HY_RING])
+                                        + (cutlass.Int64(_cp_rid(r32rid, q31s, q31h, CPD)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(WS_REC))
+                                r64s = cutlass.Int32(arena.iterator.toint()) + inst * SB
+                                _plog('R64_RING', 'FREE_V')
+                                cute.arch.mbarrier_wait(mb + MBR_VFREE + inst, r32pp)
+                                _plog('R64_RING', 'ISSUE_U')
+                                with cute.arch.elect_one():
+                                    _s4_fence_async_global()
+                                    cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_VFULL + inst, RAH_UB)
+                                    _bulk_g2s(r64s + OFF_V, expt.iterator.toint() + cutlass.Int64(q31h[HY_U])
+                                              + (cutlass.Int64(_cp_urid(r32rid, q31s, q31h, CPD)) * cutlass.Int64(r32d) + cutlass.Int64(r32sl)) * cutlass.Int64(RAH_UB),
+                                              cutlass.Int32((mb + MBR_VFULL + inst).toint()), RAH_UB)
+                                _plog('R64_RING', 'FREE_R')
+                                cute.arch.mbarrier_wait(mb + MBR_RFREE + inst, r32pp)
+                                _plog('R64_RING', 'ISSUE_TAB')
+                                with cute.arch.elect_one():
+                                    cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_TAB + inst, N_A + N_GT + N_BT)
+                                    _bulk_g2s(r64s + R_A, r64g + R_A, cutlass.Int32((mb + MBR_TAB + inst).toint()), N_A)
+                                    _bulk_g2s(cutlass.Int32(s_gt5.iterator.toint()) + inst * (D * 4), r64g + R_GT, cutlass.Int32((mb + MBR_TAB + inst).toint()), N_GT)
+                                    _bulk_g2s(cutlass.Int32(s_btb5.iterator.toint()) + inst * (C * 2), r64g + R_BT, cutlass.Int32((mb + MBR_TAB + inst).toint()), N_BT)
+                                _plog('R64_RING', 'FREE_S')
+                                cute.arch.mbarrier_wait(mb + MBR_SFREE + inst, r32pp)
+                                if cutlass.const_expr(RLOG37 == 1):
+                                    with cute.arch.elect_one():
+                                        tprobe[r64b + 4] = _p32_gt()
+                                        tprobe[r64b + 5] = _p31_clk()
+                                _plog('R64_RING', 'ISSUE_QK')
+                                with cute.arch.elect_one():
+                                    cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_QK + inst, N_B + N_D)
+                                    _bulk_g2s(r64s + R_B, r64g + R_B, cutlass.Int32((mb + MBR_QK + inst).toint()), N_B)
+                                    _bulk_g2s(r64s + R_D, r64g + R_D, cutlass.Int32((mb + MBR_QK + inst).toint()), N_D)
+                            if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                _tr_ev(tprobe, plw == r67ra, lane, inst + STAGES * r32j, 67)  # R_LI (d36 HTR)
+                            if cutlass.const_expr(RLOG37 == 1):
+                                with cute.arch.elect_one():
+                                    tprobe[r64b + 6] = _p32_gt()
+                                    tprobe[r64b + 7] = _p31_clk()
+                            # c18s SPL: no MR cross-record ready test (the next record is the other warp's); r33ok stays 0
+                            if cutlass.const_expr(LC37 == 1):
+                                # c18p LC: the PREVIOUS record's cons now -- this iteration's stage-free wait saw record j - 1 consumed (=> landed: every byte of its
+                                # slot read) -- after record j's loads are issued; the landing wait leaves the ring warp's loop.  MR: the merged fence also acquires
+                                # ready(j + 1) when the test above saw it (the next iteration then skips its poll)
+                                _plog('R64_RING', 'CONS_PREV')
+                                with cute.arch.elect_one():
+                                    _s4_fence_async_global()
+                                if cutlass.const_expr(MR33 == 1):
+                                    if r33ok != 0:
+                                        _s4_fence_acqrel_gpu()
+                                        cute.arch.sync_warp()
+                                if r32j > WSJ0:
+                                    r64xp = (r32j - 1 - WSJ0) * cute.arch.make_warp_uniform(q31h[HY_RM]) + inst * cute.arch.make_warp_uniform(q31h[HY_RI])
+                                    r64cp = r32cn + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(r64xp % r32d)
+                                    with cute.arch.elect_one():
+                                        if cutlass.const_expr(MR33 == 1):
+                                            if r33ok != 0:
+                                                _s4_st_rlx(r64cp, r64xp + 1)
+                                            else:
+                                                _s4_st_rel(r64cp, r64xp + 1)
+                                        else:
+                                            _s4_st_rel(r64cp, r64xp + 1)
+                                        if cutlass.const_expr(RLOG37 == 1):
+                                            tprobe[r64b - 32 + 10] = _p32_gt()
+                                            tprobe[r64b - 32 + 11] = _p31_clk()
+                            if cutlass.const_expr(ECX64 == 0):
+                                _plog('R64_RING', 'EC')
+                                # EC: this instance's own loads of record j landed (TAB / QK complete: every byte of the slot read)
+                                if cutlass.const_expr(C2 != 0):
+                                    cute.arch.mbarrier_wait(mb + MBR_TAB + inst, r32lp)
+                                cute.arch.mbarrier_wait(mb + MBR_QK + inst, r32lp)
+                                if cutlass.const_expr(RAH40 != 0):
+                                    # rah RAH: ... and its u (VFULL: the U ring slot was read) before cons(n) lets the dumper reuse the slot
+                                    cute.arch.mbarrier_wait(mb + MBR_VFULL + inst, r32lp)
+                                if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
+                                    _tr_ev(tprobe, plw == r67ra, lane, inst + STAGES * r32j, 68)  # R_LD (d36 HTR)
+                                if cutlass.const_expr(RLOG37 == 1):
+                                    with cute.arch.elect_one():
+                                        tprobe[r64b + 8] = _p32_gt()
+                                        tprobe[r64b + 9] = _p31_clk()
+                                if cutlass.const_expr(SLOG37 == 1):
+                                    if r32j == WSJ0:
+                                        with cute.arch.elect_one():
+                                            r65b, _, _ = cute.arch.block_idx()
+                                            tprobe[R65_SL + r65b * R65_SLW + 2 * (30 + inst)] = _p32_gt()
+                                            tprobe[R65_SL + r65b * R65_SLW + 2 * (30 + inst) + 1] = _p31_clk()
+                                if cutlass.const_expr(HYT32 == 1 and DC32 == 0):
+                                    t32lp = _p31_clk()
+                                    t32ld = t32ld + (t32lp - t32c)
+                                    if cutlass.const_expr(FH34 == 1):
+                                        t34f[0] = t32lp
+                            _plog('R64_RING', 'SPLS')
+                            with cute.arch.elect_one():
+                                _s4_st_rlx(r32cn + cutlass.Int64(HY_SPLF), r32j - WSJ0 + 1)      # c18s SPL: record n landed -> the next owner
+                            if cutlass.const_expr(ECX64 == 0 and MR33 == 0):
+                                _plog('R64_RING', 'CONS')
+                                if cutlass.const_expr(JIT31 == 1):
+                                    _p31_nsleep(((r32j * 2654435 + inst * 97 + q31s * 13) >> 4) & 508)
+                                with cute.arch.elect_one():
+                                    _s4_fence_async_global()
+                                    _s4_st_rel(r32cn + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(r32sl), r32x + 1)
+                            if cutlass.const_expr(MRC64 == 1):
+                                _plog('R64_RING', 'CONS')
+                                # d33 MR: release cons(j) -- merged with the acquire of ready(j + 1) when the test saw it
+                                if cutlass.const_expr(JIT31 == 1):
+                                    _p31_nsleep(((r32j * 2654435 + inst * 97 + q31s * 13) >> 4) & 508)
+                                with cute.arch.elect_one():
+                                    _s4_fence_async_global()
+                                if r33ok != 0:
+                                    _s4_fence_acqrel_gpu()
+                                    cute.arch.sync_warp()
+                                    with cute.arch.elect_one():
+                                        _s4_st_rlx(r32cn + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(r32sl), r32x + 1)
+                                else:
+                                    with cute.arch.elect_one():
+                                        _s4_st_rel(r32cn + cutlass.Int64(HY_CON) + cutlass.Int64(4) * cutlass.Int64(r32sl), r32x + 1)
+                                if cutlass.const_expr(HYT32 == 1):
+                                    t33m = _p31_clk()
+                                    t32rd = t32rd + (t33m - t32lp)
+                                    t32lp = t33m
+                                    if r33ok != 0:
+                                        t32ok = t32ok + 1
+                            if cutlass.const_expr(RLOGC == 1):
+                                with cute.arch.elect_one():
+                                    tprobe[r64b + 10] = _p32_gt()
+                                    tprobe[r64b + 11] = _p31_clk()
+
+# ---- gen/kernel.tmpl: the split ring warp's header constant (no other reader)
+HY_SPLF = 192           # c18s SPL: the ring's hand-off flag (byte offset in its counter block)

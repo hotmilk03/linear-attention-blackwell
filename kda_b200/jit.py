@@ -76,9 +76,12 @@ def install():
 
 
 def forks():
-    """the two main generator forward modules (imported lazily: they import torch / cutlass)"""
+    """the two main generator forward modules (imported lazily: they import torch / cutlass).  Tools / tests that work on both
+    generators call it; the package's own paths do not (persistent_cph is imported only when an arm of it is requested: generator())"""
     from .persistent import forward as F
     from .persistent_cph import forward as FC
+    from . import hylife
+    hylife.install(F), hylife.install(FC)       # HY lifetime: ownership / release / KDA_HY_CACHE cap of the hybrid workspaces
     return F, FC
 
 
@@ -87,9 +90,23 @@ def generator(name):
     install_hook set up (same mode)"""
     import importlib
     m = importlib.import_module(GENERATORS[name])
+    from . import hylife
+    hylife.install(m)                            # HY lifetime (kda_b200/hylife.py)
     if _HOOK["args"] is not None and not getattr(m, "_kda_hooked", False):
         install_hook(_HOOK["args"][0], [m], _HOOK["args"][1])
     return m
+
+
+def _default_mods():
+    """install_hook's default module set: the persistent generator + every other generator module already imported.  persistent_cph
+    (frozen, never routed: the CP-H worlds cph / cph0 and the '@cph' aliases) is NOT imported here -- generator('persistent_cph') imports
+    it when such an arm is requested and gives it the same hook (tests/test_no_cph_import.py)"""
+    import importlib
+    import sys
+    from . import hylife
+    F = importlib.import_module(GENERATORS["persistent"])
+    hylife.install(F)                            # HY lifetime (kda_b200/hylife.py), as generator() / forks() do
+    return [F] + [sys.modules[m] for k, m in GENERATORS.items() if k != "persistent" and m in sys.modules]
 
 
 def loaded_forks():
@@ -140,7 +157,9 @@ def pins_ok(dv):
 
 def install_hook(mode="run", mods=None, compile_budget=120):
     """route flashinfer's CuTe-DSL build_and_load through a spec we can inspect: precompile (compile + export, no load, a no-op kernel),
-    check (hit or miss only, a no-op kernel), run (log hit / miss + seconds; a miss extends the watchdog and compiles)"""
+    check (hit or miss only, a no-op kernel), run (log hit / miss + seconds; a miss extends the watchdog and compiles).  mods None: the
+    persistent generator + generators already imported; a generator imported later (generator(): persistent_cph on a cph / cph0 / '@cph'
+    arm) gets the same hook then"""
     import flashinfer.jit.cute_dsl_core as CDC
     orig = CDC.build_and_load_cute_dsl_kernel
 
@@ -171,7 +190,7 @@ def install_hook(mode="run", mods=None, compile_budget=120):
         CACHE_EV.append(ev)
         return fn
     _HOOK["args"] = (mode, compile_budget)
-    for m in (mods if mods is not None else forks()):
+    for m in (mods if mods is not None else _default_mods()):    # persistent_cph: hooked by generator() on first use
         m.build_and_load_cute_dsl_kernel = hook
         m._kda_hooked = True
 
@@ -196,12 +215,25 @@ def source_shas(pymod):
     return {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}, [str(f) for f in files]
 
 
+def source_shas_of(modname):
+    """source_shas of generator module `modname` without executing it when it is not imported yet: the paths are the import system's
+    spec origins (== the module's __file__ / its kernel's __file__, so the JIT key files and their strings are the same); only the
+    package __init__ runs.  cache_install / cache_pack use it so that a tarball carrying persistent_cph objects does not import that
+    generator (it is imported only when one of its arms is requested: generator())"""
+    import importlib.util
+    import sys
+    if modname in sys.modules:
+        return source_shas(sys.modules[modname])
+    files = [pathlib.Path(importlib.util.find_spec(modname).origin),
+             pathlib.Path(importlib.util.find_spec(modname.rsplit(".", 1)[0] + ".kernel").origin)]
+    return {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}, [str(f) for f in files]
+
+
 
 
 def cache_install(tgz):
     """box side: extract the precompiled module dirs into THIS process's flashinfer JIT dir and stamp meta.json with this box's expected meta
     -- only after checking that the sources' contents, the codegen stack and the arch equal the manifest's.  Idempotent."""
-    import importlib
     import flashinfer.jit.cute_dsl_core as CDC
     import flashinfer.jit.env as JE
     rec = dict(kind="cache", tgz=str(tgz))
@@ -234,8 +266,7 @@ def cache_install(tgz):
         if name not in man["modules"]:                   # a tarball packed before this generator existed: its kernels compile on use
             absent.append(name)
             continue
-        pymod = importlib.import_module(modname)
-        shas, files = source_shas(pymod)
+        shas, files = source_shas_of(modname)
         if shas != man["modules"][name]["sources"]:
             bad.append(f"{name} sources differ: {shas} vs {man['modules'][name]['sources']}")
         stamped[name] = (files, man["modules"][name]["dir"])
@@ -260,15 +291,13 @@ def cache_install(tgz):
 
 def cache_pack(stage, out_tgz, kernels):
     """precompile side: the generator module dirs + manifest.json (imported versions, arch, flavour, source shas, kernel list) -> tgz"""
-    import importlib
     import flashinfer.jit.cute_dsl_core as CDC
     import flashinfer.jit.env as JE
     arch = CDC._get_compile_arch()
     man = dict(arch=arch, flavor=dsl_flavor(), dists=dist_versions(), modules={}, kernels=kernels, made=time.strftime("%Y-%m-%d %H:%M"))
     tf = tarfile.open(out_tgz, "w:gz")
     for name, modname in MODULES:
-        pymod = importlib.import_module(modname)
-        shas, _ = source_shas(pymod)
+        shas, _ = source_shas_of(modname)
         d = JE.FLASHINFER_JIT_DIR / CDC.sanitize_symbol_name(f"{name}_{arch}_cute_dsl")
         man["modules"][name] = dict(sources=shas, dir=d.name)
         if d.exists():

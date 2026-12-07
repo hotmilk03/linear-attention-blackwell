@@ -1,0 +1,499 @@
+{
+ "note": "LK8 port round (12-05, ksc/plan/axes/LK8_PORT.md; PREREG results/lk8/PREREG_LK8.md): lambda = k8 (RA off) and LK8 (RA off + lz on) on the shipped persistent generator vs the persistent_cph arms, same rounds; specs use the bench/specs.py pseudo-levers base= / module= / lk8=.  Run: python bench/ablation.py --ladders bench/lk8.json --no-sota --vs-den U3 (12-06): the cph side (steps on persistent_cph, denominators, ctrl, pairs) is the '<key>@cph' aliases; the bare keys moved to persistent (byte-identical cubins, tests/xmod.py).",
+ "rows": [
+  {
+   "row": "lk8 R H48 8K",
+   "lens": [
+    8192
+   ],
+   "H": 48,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x5rnq1_w3@cph",
+   "group": "R",
+   "note": "pred pers / cph 1.000 +- 0.010, outputs bitwise = k8 (vs_den 0)",
+   "steps": [
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5 (route)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3|module=persistent",
+     "step": "persistent k8 r5 (same knobs)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:x5rnq1_w3@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8|module=persistent",
+     "step": "persistent k8 fused (the denominator on persistent)",
+     "levers": {
+      "f": 0,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:k8@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "lk8 R H64 8K",
+   "lens": [
+    8192
+   ],
+   "H": 64,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x4m_w2@cph",
+   "group": "R",
+   "note": "pred pers / cph 1.000 +- 0.010 per pair",
+   "steps": [
+    {
+     "spec": "route:x4m_w2@cph",
+     "step": "cph k8 r4 (route)",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4m_w2|module=persistent",
+     "step": "persistent k8 r4 (same knobs)",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:x4m_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "cph k8 r4 q1 (row best, axes1)",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2|module=persistent",
+     "step": "persistent k8 r4 q1",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:x4mq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "lk8 R H96 8K",
+   "lens": [
+    8192
+   ],
+   "H": 96,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x2mq1_w2@cph",
+   "group": "R",
+   "note": "pred pers / cph 1.000 +- 0.010",
+   "steps": [
+    {
+     "spec": "route:x2mq1_w2@cph",
+     "step": "cph k8 r2 (route)",
+     "levers": {
+      "f": 0.4,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x2mq1_w2|module=persistent",
+     "step": "persistent k8 r2 (same knobs)",
+     "levers": {
+      "f": 0.4,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:x2mq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "lk8 C H4 2K",
+   "lens": [
+    2048
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2@cph",
+   "ctrl": "cph:v1anf_x5rnq1_w3@4",
+   "group": "C",
+   "note": "pred PH-k8 N4 / CP-H N4 0.99 [0.95, 1.04] (START equal, back end -0.3 us)",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "cph CP-H k8 N4 (route)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3",
+     "step": "persistent PH k8 N4 (base x5rnq1_w3)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "pair": "cph:v1anf_x5rnq1_w3@4"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2",
+     "step": "persistent PH k8 N6u DEDUP XH TF32",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il",
+     "step": "persistent PH RA+lz N4 (the back end of step 1)",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "lk8 C H4 4K",
+   "lens": [
+    4096
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2@cph",
+   "ctrl": "cph:v1anf_x5mnq1_w2@6",
+   "group": "C",
+   "note": "pred x the CP-H route: N4 1.03, N6u F2 1.04, N6u F4 1.02 (the PH back end at N6)",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "cph CP-H k8 N6 (route)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "cph CP-H k8 N4",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3",
+     "step": "persistent PH k8 N4",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "pair": "cph:v1anf_x5rnq1_w3@4"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:2:1:il|base=route:x5mnq1_w2",
+     "step": "persistent PH k8 N6u DEDUP XH",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "pair": "cph:v1anf_x5mnq1_w2@6"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2",
+     "step": "persistent PH k8 N6u DEDUP XH TF32",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "pair": "cph:v1anf_x5mnq1_w2@6"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:2:1:il",
+     "step": "persistent PH RA+lz N6u (the back end of step 3)",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 6,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "lk8 D mix8k H16",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:k8dhs@cph",
+   "group": "D",
+   "note": "B = 8 (mix8k, pad64); pred pers / cph 1.000 +- 0.010, bitwise",
+   "steps": [
+    {
+     "spec": "route:k8dhs@cph",
+     "step": "cph k8dhs (router)",
+     "levers": {
+      "f": 0,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8dhs|module=persistent",
+     "step": "persistent k8dhs (same knobs)",
+     "levers": {
+      "f": 0,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:k8dhs@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x2mq1_w2@cph",
+     "step": "cph k8 r2",
+     "levers": {
+      "f": 0.4,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x2mq1_w2|module=persistent",
+     "step": "persistent k8 r2",
+     "levers": {
+      "f": 0.4,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:x2mq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "lk8 L H32 8K",
+   "lens": [
+    8192
+   ],
+   "H": 32,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x5mnq1_w2|module=persistent",
+   "group": "L",
+   "note": "pred LK8 / k8 0.99 +- 0.01 (ralz1 0.995 on pk104)",
+   "steps": [
+    {
+     "spec": "route:x5mnq1_w2|module=persistent",
+     "step": "persistent k8 r5 (RA off, lz off)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5mnq1_w2|module=persistent,lk8=1",
+     "step": "persistent LK8 (RA off, lz on)",
+     "levers": {
+      "f": 1,
+      "lam": "k8+lz",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:x5mnq1_w2|module=persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5mnq1_w2@cph",
+     "step": "cph k8 r5 (same knobs)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph",
+      "pair": "route:x5mnq1_w2|module=persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "route (RA+lz+SRQH)",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "lk8 L H16 8K",
+   "lens": [
+    8192
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "sf:3:onF:base|N=2,base=route:x5mnq1_w2",
+   "group": "L",
+   "note": "pred SF LK8 / SF k8 1.00 +- 0.01 (ralz1 1.0005); route LK8 / k8 0.99 +- 0.015",
+   "steps": [
+    {
+     "spec": "sf:3:onF:base|N=2,base=route:x5mnq1_w2",
+     "step": "persistent SF k8 N2 (= research sf:2:off)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 2,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:3:onF:base|N=2,base=route:x5mnq1_w2,lk8=1",
+     "step": "persistent SF LK8 N2 (= research sf:2:R0L)",
+     "levers": {
+      "f": 1,
+      "lam": "k8+lz",
+      "N": 2,
+      "module": "persistent",
+      "pair": "sf:3:onF:base|N=2,base=route:x5mnq1_w2"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5mnq1_w2|module=persistent",
+     "step": "persistent k8 r5 N1",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5mnq1_w2|module=persistent,lk8=1",
+     "step": "persistent LK8 N1",
+     "levers": {
+      "f": 1,
+      "lam": "k8+lz",
+      "N": 1,
+      "module": "persistent",
+      "pair": "route:x5mnq1_w2|module=persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "route (CP N2 RA+lz)",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 2,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  }
+ ]
+}

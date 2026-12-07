@@ -20,6 +20,14 @@ Step 7 (tail rule; B > 1 with the default knobs): a fluid model over the batch's
 the RA arm rahWTME_x5mnq1_w<RA_DEPTH> (the t0 arm's rah_ -> rahWTME_) and flips the t0 arm only on a predicted gain >= MARGIN; a step-6
 table arm that differs from the step 1-5 arm is kept.  The MR RA arms (rahWTME_x5rnq1_w3 / _w4) are off unless ALLOW_MR or env
 KDA_BRULE_MR=1.
+PKH (packed hybrid, after steps 1-7; B > 1): route(..., pkh=) / env KDA_PKH / PKH_DEFAULT_ON (on since pkh2) flips a k8dhs row (idle SMs
+< 40) to route:pkh<m>_x5mnq1_w2 on a predicted gain >= PKH_MARGIN; its hybrid-domain extension (pkh3: route(..., pkh_hyb=) / env
+KDA_PKH_HYB / PKH_HYB_ON) does the same on a default-knob WS / RA hybrid row, priced against the pick's tail-rule fluid model.
+KDA_PKH=0 turns both off (route() == the pre-PKH router); KDA_PKH_HYB=0 turns off the extension alone (route() == the pkh2 router).
+PKH-RAH (pkh4, PKH stage 2; ON for the box-measured H only: PKH_RA_ON True, PKH_RA_H (8, 16, 24) after pkh4a1 / pkh4a2 / pkh4b, env KDA_PKH_RA_H sets
+it, env KDA_PKH_RA 1 / 0 forces it on for every H / off, route(..., pkh_ra=)): on top of the PKH result, a default-knob row flips to
+route:pkh<m>_rahWTME_x5mnq1_w3 on a predicted gain >= PKH_RA_MARGIN over the modelled time of that result's arm.  KDA_PKH_RA=0 ->
+route() == the pre-pkh4 router (fc2c9e7); KDA_PKH=0 turns it off with the rest of PKH.
 
 Note: the k8 family, the WS hybrids and the RA arms need every sequence to be a whole number of 64-token chunks.  This module
 reproduces the research router, which does not check that; the package does (arms.route_batch): any call with a length that is not a
@@ -315,6 +323,18 @@ def tail_rule(lens, H, r0, th=None):
     return out
 
 
+def arm_of(name):
+    """the arms.json route arm name (without 'route:') that runs a router decision.  Steps 1-6 name the RA twin of an r5 WS hybrid
+    'rah_<hybrid>' (step 5 rah_of, and the F42 table's rah_x5mnq1_w3): the research router's name, which has no arm of its own; the
+    package runs it as the adopted RA arm rahWTME_<hybrid>, the tail rule's own map (tail_rule: rah_ -> rahWTME_) and the arm
+    routes_old.json runs on the F42 rows (2 x 4096 H16 random / absent: route:rahWTME_x5mnq1_w3).  U3 (12-05): before this, env
+    KDA_BRULE=t0 (and a step-6 table override under the tail rule) returned rah_x5mnq1_w2 / _w3 -> no arm -> make_call KeyError.
+    route() itself is unchanged (tests/test_batch.py compares its names with the reference decisions); every other name as is."""
+    if isinstance(name, str) and name.startswith(RAH_PFX):
+        return WE + name[len(RAH_PFX):]
+    return name
+
+
 def brule_of(brule=None):
     rule = brule or os.environ.get("KDA_BRULE") or DEFAULT_RULE
     assert rule in BRULES, rule
@@ -336,8 +356,317 @@ def route_tail(lens, H, h0=True, table=True):
     return out
 
 
-def route(lens, H, h0=True, ws=1, c_base="k8dhs", rah=True, table=True, brule=None):
-    """-> dict(arm, why, ...): the arm name of a (lens, H, h0) batch (B > 1: step 7 with the default knobs)"""
+# ------------------------------------------------------------------------------------------------ PKH (packed hybrid; on since pkh2)
+# Where steps 1-7 end on k8 / k8dhs because idle SMs < 40 (hyb_rule None), PKH packs the B H chains as whole chains (LPT) onto m chain
+# CTAs and serves them from the other 148 - m SMs (P32_ bit 6, arms route:pkh<m>_x5mnq1_w2; persistent since U3).  Priced with the tail rule's
+# fluid model on the PKH packing (predict_pkh) against a k8dhs fluid fit (predict_k8); flips only on a predicted gain >= PKH_MARGIN.
+# On with route(..., pkh=True), env KDA_PKH=1, ALLOW_PKH or PKH_DEFAULT_ON (env KDA_PKH=0 forces it off); off, route() returns exactly
+# what it returned before PKH.  The hybrid-domain extension (pkh3, PKH_HYB_ON / KDA_PKH_HYB) is below pkh_rule's helpers.
+ALLOW_PKH = False
+PKH_DEFAULT_ON = True               # ON since round pkh2 (12-05: G clean, mix8k:16 0.696 / :24 0.939, 6 flips confirmed, 4 keeps right); env KDA_PKH=0 forces it off
+PKH_MS = (32, 40, 48, 56, 64)       # chain-CTA counts with an arms.json entry route:pkh<m>_x5mnq1_w<PKH_D>
+PKH_D = 2
+PKH_MARGIN = 0.04                   # pkh2 refit (12-05): a predicted gain >= 4 % flips (user 12-05: mix8k H24 0.936 x k8dhs is worth it)
+PKH_MIN_SRV = 16                    # = hyplan32.MIN_SRV
+PKH_MAX_CHAINS = 2048               # = hyplan32.PKH_MAX_PIECES (the DUMP base table below the header)
+PIECE_OVERHEAD = 3                  # = forward.PIECE_OVERHEAD
+# pkh2 refit of the PKH term on 15 same-harness points: pkh1's 13 PKH arms + its ctrlB x5mnq1_w2 + axes1's A2 16K H8 x5mnq1_w2 (one chain
+# per CTA = PKH with m = chains): meas / pred 0.972 .. 1.084 (rms 5.0 %) -> 0.968 .. 1.030 (rms 1.7 %) (ksc/plan/mixed/pkh_work/pkhfit2.py,
+# record results/pkh2/gates/refit.txt), two physical terms on top of the tail rule's WS step:
+PKH_PIECE = 1.6                     # chain-side piece switch (final state out, next h0 in, ring restart): chunk steps per chain piece on
+#                                     top of the planner's PIECE_OVERHEAD (the planner's LPT assignment is kept; only durations change)
+PKH_Q = 13.5                        # soft max (a^q + s^q)^(1/q) of chain step a vs server step s: ring queueing near server load 1
+# k8dhs: k8's whole-chain LPT over min(B H, 148) CTAs -> phases (steps, active CTAs); t = a + b sum steps (1 + g (active - 16) / 132).
+# pkh2 refit: routes_old.json's 11-22 k8dhs rows + the same-harness (CUDA graph, rotated rounds) pkh1 / axes1 k8dhs medians, a shape
+# re-measured in that harness replacing its 11-22 value (13 rows; meas / pred: same-harness 6 rows 0.919 .. 1.023, was 0.905 .. 1.005;
+# all rows 0.919 .. 1.127, was 0.905 .. 1.104; ksc/plan/mixed/pkh_work/k8fit4.py / .json).  Was k8fit3 {a -1.356, b 1.3504, g 0.2393}.
+K8FIT = {"a": -1.5449, "b": 1.3152, "g": 0.2578}
+
+
+def pkh_on(pkh=None):
+    """the PKH branch: an explicit pkh argument wins, then env KDA_PKH (1 on / 0 off), then ALLOW_PKH or PKH_DEFAULT_ON"""
+    if pkh is not None:
+        return bool(pkh)
+    env = os.environ.get("KDA_PKH")
+    if env in ("0", "1"):
+        return env == "1"
+    return ALLOW_PKH or PKH_DEFAULT_ON
+
+
+def pkh_name(m, D=PKH_D):
+    return f"pkh{int(m)}_x5mnq1_w{int(D)}"
+
+
+def _lpt_slots(costs, nslots):
+    """forward._lpt's (loads, pieces) per slot (pure python)"""
+    import heapq
+    heap = [(0, s) for s in range(nslots)]
+    heapq.heapify(heap)
+    loads, pieces = [0] * nslots, [0] * nslots
+    for c in sorted(range(len(costs)), key=lambda c: (-costs[c], c)):
+        load, s = heapq.heappop(heap)
+        loads[s] = load + costs[c]
+        pieces[s] += 1
+        heapq.heappush(heap, (loads[s], s))
+    return loads, pieces
+
+
+def _lpt_loads(costs, nslots):
+    """forward._lpt's loads (pure python)"""
+    return _lpt_slots(costs, nslots)[0]
+
+
+def packed_phases(lens, H, m, chunk=32, pp=0.0):
+    """[(steps, busy CTAs)] of whole chains LPT-packed onto min(m, B H) CTAs (cost chunks + PIECE_OVERHEAD per chain); pp: extra steps
+    per chain piece in the CTA durations (the planner's assignment is kept)"""
+    ch = [-(-int(x) // chunk) for x in lens for _ in range(H)]
+    G = max(1, min(int(m), len(ch)))
+    loads, pieces = _lpt_slots([c + PIECE_OVERHEAD for c in ch], G)
+    loads = sorted(L + pp * n for L, n in zip(loads, pieces)) if pp else sorted(loads)
+    out, prev = [], 0
+    for i, L in enumerate(loads):
+        if L > prev:
+            out.append((L - prev, G - i))
+            prev = L
+    return out
+
+
+def predict_k8(lens, H):
+    """modelled k8dhs us (K8FIT on k8's whole-chain LPT over min(B H, 148) CTAs)"""
+    k = K8FIT
+    return k["a"] + sum(s * k["b"] * (1 + k["g"] * (n - 16) / 132) for s, n in packed_phases(lens, H, N_SM))
+
+
+def predict_pkh(lens, H, m, D=PKH_D, th=None, pp=None, q=None):
+    """modelled us of PKH with m chain CTAs (the tail rule's WS step on the packed phases: chain step a = b cm(n) / cm(32), server supply
+    s = n / S c, ring latency lat / D; all five instances served), with the pkh2 terms: pp (PKH_PIECE) steps per chain piece in the CTA
+    durations, soft max (a^q + s^q)^(1/q) (PKH_Q); None when it cannot run"""
+    th = th or FIT
+    pp = PKH_PIECE if pp is None else pp
+    q = PKH_Q if q is None else q
+    nch = len(lens) * H
+    m = min(int(m), nch)
+    S = N_SM - m
+    if S < PKH_MIN_SRV or nch > PKH_MAX_CHAINS:
+        return None
+    t = th["st_off"]
+    for k, n in packed_phases(lens, H, m, pp=pp):
+        a, s = th["b_off"] * cm(n) / cm(32), n / S * th["c_off"]
+        t += k * max((a ** q + s ** q) ** (1.0 / q) if q else max(a, s), th["lat_off"] / D)
+    return t
+
+
+def _pkh_preds(lens, H, nch):
+    """{m: predict_pkh} over PKH_MS (m < chains: packing; ring footprint under the L2 limit; enough servers)"""
+    preds = {}
+    for m in PKH_MS:
+        if m >= nch or footprint_mb(m, 5, PKH_D) >= L2_LIMIT_MB:
+            continue
+        t = predict_pkh(lens, H, m, PKH_D)
+        if t is not None:
+            preds[m] = round(t, 2)
+    return preds
+
+
+# pkh3 (12-05): the hybrid-domain extension.  A B > 1 row whose default-knob pick is a WS hybrid (x5mn / x4m / x3mn / x2m, any _w / q1)
+# or an RA hybrid (rahWTME_* from the tail rule, rah_* from a table) has one chain per chain CTA: with r < 5 too few servers, and the SMs
+# of short chains idle once they finish.  PKH packs the chains onto m CTAs and serves them from 148 - m SMs.  The pick is priced with
+# the tail rule's own fluid model (price(): the WS / RA step, FIT; RA with its b_on / c_on / we terms), the PKH arms with predict_pkh, and
+# the row flips on a predicted gain >= PKH_HYB_MARGIN.  Validated on the pkh2 probe rows (same session, H16 mixed h0): predicted /
+# measured PKH : route = cp8a 0.973 / 0.966 (keep), cp8b 0.846 / 0.845, cp16 0.825 / 0.825 (ksc/plan/mixed/pkh_work/pkh3_fit.py).
+# On the 2 522 recorded B > 1 rows it flips 170 (x5mn 25, x4m 73, x3mn 40, x2m 32; RA 0: best 0.972; table rows 0; ksc/plan/mixed/pkh_work/
+# pkh3_census.py).  Switch: PKH_HYB_ON, env KDA_PKH_HYB (1 on / 0 off), route(..., pkh_hyb=); off -> exactly the pkh2 router (k8dhs-
+# domain PKH only).  KDA_PKH=0 turns all of PKH off (this extension included).  OFF until round pkh3 (results/pkh3/PREREG_PKH3.md §6
+# ADOPT-HYB); the coordinator flips it.
+PKH_HYB_ON = True    # ON since round pkh3b (12-05: G PASS; 7 flips confirmed 0.76-0.92 x route, 5 keeps right, model median 0.999); env KDA_PKH_HYB=0 forces it off
+PKH_HYB_MARGIN = PKH_MARGIN         # same 4 % rule as the k8dhs domain
+
+
+def pkh_hyb_on(pkh_hyb=None):
+    """the hybrid-domain extension: an explicit pkh_hyb argument wins, then env KDA_PKH_HYB (1 on / 0 off), then PKH_HYB_ON"""
+    if pkh_hyb is not None:
+        return bool(pkh_hyb)
+    env = os.environ.get("KDA_PKH_HYB")
+    if env in ("0", "1"):
+        return env == "1"
+    return PKH_HYB_ON
+
+
+def hyb_price(lens, H, arm):
+    """the tail rule's fluid-model price (us, FIT) of a WS / RA hybrid route arm; None for anything else"""
+    if not isinstance(arm, str) or arm.startswith("pkh"):
+        return None
+    p = parse(arm)
+    return None if p is None else price(lens, H, p, FIT)
+
+
+def pkh_rule(lens, H, r0, hyb=False):
+    """PKH on top of a route() result r0: a k8 / k8dhs row with idle SMs < 40 -> the best route:pkh<m> arm when its modelled time is
+    <= (1 - PKH_MARGIN) x the modelled k8dhs; with hyb (the pkh3 extension, default knobs only), a WS / RA hybrid row -> the best
+    route:pkh<m> arm when it is <= (1 - PKH_HYB_MARGIN) x the tail-rule price of the pick; every other row: r0 unchanged"""
+    nch = len(lens) * H
+    if len(lens) < 2:
+        return r0
+    if r0["arm"] in ("k8", "k8dhs") and hyb_rule(nch) is None:
+        t8 = predict_k8(lens, H)
+        preds = _pkh_preds(lens, H, nch)
+        out = dict(r0)
+        out["pkh"] = dict(k8_pred=round(t8, 2), preds=preds, m=None)
+        if not preds:
+            out["why"] = r0["why"] + "; PKH: no m fits"
+            return out
+        m = min(preds, key=lambda x: (preds[x], x))
+        if preds[m] <= (1 - PKH_MARGIN) * t8:
+            out.update(arm=pkh_name(m), pkh_from=r0["arm"])
+            out["pkh"]["m"] = m
+            out["why"] = r0["why"] + f"; PKH m {m}: pred {preds[m]:.1f} us = {preds[m] / t8:.3f} x k8dhs {t8:.1f}"
+        else:
+            out["why"] = r0["why"] + f"; PKH kept {r0['arm']} (best m {m} {preds[m] / t8:.3f} x k8dhs)"
+        return out
+    tb = hyb_price(lens, H, r0["arm"]) if hyb else None
+    if tb is None:
+        return r0
+    preds = _pkh_preds(lens, H, nch)
+    if not preds:                     # <= 32 chains or nothing fits: PKH cannot pack (row and dict unchanged)
+        return r0
+    out = dict(r0)
+    out["pkh"] = dict(base_arm=r0["arm"], base_pred=round(tb, 2), preds=preds, m=None, hyb=True)
+    m = min(preds, key=lambda x: (preds[x], x))
+    if preds[m] <= (1 - PKH_HYB_MARGIN) * tb:
+        out.update(arm=pkh_name(m), pkh_from=r0["arm"])
+        out["pkh"]["m"] = m
+        out["why"] = r0["why"] + f"; PKH-HYB m {m}: pred {preds[m]:.1f} us = {preds[m] / tb:.3f} x {r0['arm']} {tb:.1f}"
+    else:
+        out["why"] = r0["why"] + f"; PKH-HYB kept {r0['arm']} (best m {m} {preds[m] / tb:.3f} x {r0['arm']})"
+    return out
+
+
+# pkh4 (12-06): PKH on the RAH arm (PKH stage 2; ksc/plan/mixed/PKH2_DESIGN.md).  route:pkh<m>_rahWTME_x5mnq1_w3 = the rahWTME RA chain
+# + RAH servers packed like PKH: m chain CTAs (LPT, whole chains), 148 - m RAH servers.  Model (PKH2 model.py predict_pkh_ra): the pkh2
+# PKH term (packed_phases with PKH_PIECE, PKH_Q soft max) with the tail rule's RA terms (chain b_on we cm(n) / cm(32), server n / S c_on,
+# ring lat_on / D, start st_on).  PKH_RA_MS m < chains, the U ring on the L2 footprint (x PKH_RA_U), >= 16 servers, H % 8 == 0, and the
+# planner's first-piece guard (pkh_ra_guard == hyplan32.pkh_first_min >= 5 J0: the kernel loader's in-SM test is per CTA).  The rule runs
+# on the PKH result of a default-knob row (pkh_rule's, both domains) and flips it when the best PKH-RAH arm is <= (1 - PKH_RA_MARGIN) x
+# the router's own modelled time of that result's arm (pkh<m> WS: its predict_pkh; k8 / k8dhs: predict_k8; a hybrid: hyb_price) -- the
+# PKH2 census rule; with it off route() is exactly the pre-pkh4 router.  ON since the vast boxes pkh4a1 / pkh4a2 (12-06, B200 host
+# 379418, ~$0.52 / $0.58; results/pkh4a1, results/pkh4a2, PREREG results/pkh4/PREREG_PKH4A.md §11): G PASS (bitwise PKH-RAH == the
+# unpacked RA arm 8 / 8 + 17 / 17, FP64, graph == eager, 200-call stress, 0 hangs); ADOPT 4 / 4 decide rows, pick / route cp8a:16 0.875,
+# a2:16 0.892, cp16b:16 0.924, cp8f:16 0.916; probes cp16 0.916 / cp16h 0.915 / cp3 0.922; keeps right (mix8k:16 1.186, cp8b:8 0.983);
+# router m within 1.02 of the best measured m; model meas / pred median 0.973 / 0.962 (conservative).
+PKH_RA_ON = True                    # env KDA_PKH_RA (1: on for every H / 0: off); route(..., pkh_ra=); KDA_PKH=0 turns it off with the rest of PKH
+PKH_RA_H = (8, 16, 24)              # the H where the default is on: the box-measured regimes -- H16 pkh4a1 / pkh4a2 (cp8b:8 was a keep there);
+#                                     H24 / H8 box pkh4b (12-06, results/pkh4b/pkh4b_report.txt: ADOPT both, G PASS, H24 6 / 6 rows 0.917-0.927,
+#                                     H8 4 / 4 census rows 0.843-0.906 x the route; m miss cp8c:24 1.057, refit only).  H32 stays off (2
+#                                     recorded flips, no box row); env KDA_PKH_RA_H="8,16,24,32" sets it
+PKH_RA_MS = (16, 20, 24, 28, 32, 36)  # chain-CTA counts with an arms.json entry route:pkh<m>_rahWTME_x5mnq1_w<PKH_RA_D>
+PKH_RA_D = 3                        # the RA routes' RA_DEPTH (rtb1: w3 1-4 % better than w2 on the long-tail RA rows)
+PKH_RA_MARGIN = PKH_MARGIN          # the same 4 % rule
+PKH_RA_U = 1 + 8192 / REC_TOUCHED   # RAH: + one 8 KiB u tile per record slot (the U ring) on the ring footprint
+
+
+def pkh_ra_hs():
+    """the H of the PKH-RAH default: env KDA_PKH_RA_H ("16,24,8"; empty = none) else PKH_RA_H"""
+    env = os.environ.get("KDA_PKH_RA_H")
+    if env is not None:
+        return tuple(int(x) for x in env.replace(" ", "").split(",") if x)
+    return PKH_RA_H
+
+
+def pkh_ra_on(pkh_ra=None, H=None):
+    """PKH-RAH: an explicit pkh_ra argument wins (every H), then env KDA_PKH_RA (1 on for every H / 0 off), then PKH_RA_ON for the H in
+    pkh_ra_hs() (H None: the switch alone)"""
+    if pkh_ra is not None:
+        return bool(pkh_ra)
+    env = os.environ.get("KDA_PKH_RA")
+    if env in ("0", "1"):
+        return env == "1"
+    return PKH_RA_ON and (H is None or int(H) in pkh_ra_hs())
+
+
+def pkh_ra_name(m, D=PKH_RA_D):
+    return f"pkh{int(m)}_rahWTME_x5mnq1_w{int(D)}"
+
+
+def pkh_ra_guard(lens, H, m, warm=1, chunk=32):
+    """the planner's first-piece guard (hyplan32.pkh_first_min(chunks, m) >= 5 J0; forward._pkh32_sched routes to k8 otherwise): the
+    m-th largest chain (LPT gives each of the m largest chains its own CTA first) holds >= 5 warm chunks"""
+    ch = sorted((-(-int(x) // chunk) for x in lens), reverse=True)
+    mm = max(1, min(int(m), len(ch) * H))
+    return ch[(mm - 1) // H] >= 5 * warm
+
+
+def predict_pkh_ra(lens, H, m, D=PKH_RA_D, th=None, pp=None, q=None):
+    """modelled us of PKH-RAH with m chain CTAs (PKH2 model.py): predict_pkh's form with the RA terms -- chain step a = b_on we cm(n) /
+    cm(32), RAH server supply s = n / S c_on, ring latency lat_on / D, start st_on; None when it cannot run"""
+    th = th or FIT
+    pp = PKH_PIECE if pp is None else pp
+    q = PKH_Q if q is None else q
+    nch = len(lens) * H
+    m = min(int(m), nch)
+    S = N_SM - m
+    if S < PKH_MIN_SRV or nch > PKH_MAX_CHAINS:
+        return None
+    b = th["b_on"] * th["we"]
+    t = th["st_on"]
+    for k, n in packed_phases(lens, H, m, pp=pp):
+        a, s = b * cm(n) / cm(32), n / S * th["c_on"]
+        t += k * max((a ** q + s ** q) ** (1.0 / q) if q else max(a, s), th["lat_on"] / D)
+    return t
+
+
+def _pkh_ra_preds(lens, H, nch):
+    """{m: predict_pkh_ra} over PKH_RA_MS (m < chains, U ring footprint under the L2 limit, H % 8 == 0, first-piece guard)"""
+    preds = {}
+    if H % 8:
+        return preds                    # the persistent kernels need H divisible by 8
+    for m in PKH_RA_MS:
+        if m >= nch or footprint_mb(m, 5, PKH_RA_D) * PKH_RA_U >= L2_LIMIT_MB or not pkh_ra_guard(lens, H, m):
+            continue
+        t = predict_pkh_ra(lens, H, m, PKH_RA_D)
+        if t is not None:
+            preds[m] = round(t, 2)
+    return preds
+
+
+def pkh_ra_rule(lens, H, r):
+    """pkh4 PKH-RAH on top of a PKH result r (pkh_rule's): the best route:pkh<m>_rahWTME arm when its modelled time is <= (1 -
+    PKH_RA_MARGIN) x the modelled time of r's arm (pkh<m> WS: its predict_pkh; k8 / k8dhs: predict_k8; a WS / RA hybrid: hyb_price);
+    r unchanged when B < 2, r's arm has no price, or no PKH-RAH arm fits"""
+    nch = len(lens) * H
+    if len(lens) < 2:
+        return r
+    a = r["arm"]
+    if a.startswith("pkh") and isinstance(r.get("pkh"), dict) and r["pkh"].get("m") in (r["pkh"].get("preds") or {}):
+        t0 = r["pkh"]["preds"][r["pkh"]["m"]]
+    elif a in ("k8", "k8dhs"):
+        t0 = predict_k8(lens, H)
+    else:
+        t0 = hyb_price(lens, H, a)
+    if t0 is None:
+        return r
+    preds = _pkh_ra_preds(lens, H, nch)
+    if not preds:
+        return r
+    out = dict(r)
+    out["pkh_ra"] = dict(base_arm=a, base_pred=round(t0, 2), preds=preds, m=None)
+    m = min(preds, key=lambda x: (preds[x], x))
+    if preds[m] <= (1 - PKH_RA_MARGIN) * t0:
+        out.update(arm=pkh_ra_name(m), pkh_ra_from=a)
+        out["pkh_ra"]["m"] = m
+        out["why"] = r["why"] + f"; PKH-RAH m {m}: pred {preds[m]:.1f} us = {preds[m] / t0:.3f} x {a} {t0:.1f}"
+    else:
+        out["why"] = r["why"] + f"; PKH-RAH kept {a} (best m {m} {preds[m] / t0:.3f} x {a})"
+    return out
+
+
+def route(lens, H, h0=True, ws=1, c_base="k8dhs", rah=True, table=True, brule=None, pkh=None, pkh_hyb=None, pkh_ra=None):
+    """-> dict(arm, why, ...): the arm name of a (lens, H, h0) batch (B > 1: step 7 with the default knobs; pkh: the PKH branch;
+    pkh_hyb: its hybrid-domain extension, default knobs only; pkh_ra: PKH-RAH (pkh4) on top, default knobs only)"""
+    if pkh_on(pkh) and len(lens) > 1:
+        dflt = ws == 1 and c_base == "k8dhs" and rah and brule_of(brule) == "tail"
+        r = pkh_rule(list(lens), H, route(lens, H, h0, ws, c_base, rah, table, brule, pkh=False),
+                     hyb=dflt and pkh_hyb_on(pkh_hyb))
+        return pkh_ra_rule(list(lens), H, r) if dflt and pkh_ra_on(pkh_ra, H) else r
     if len(lens) > 1 and ws == 1 and c_base == "k8dhs" and rah and brule_of(brule) == "tail":
         return route_tail(lens, H, h0, table)
     return route_t0(lens, H, h0, ws=ws, c_base=c_base, rah=rah, table=table)

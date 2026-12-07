@@ -773,6 +773,7 @@ HY_DREG = 80            # setmaxnreg of the server dumpers (warpgroup 1 of a ser
 HY_SPF = 10             # SPF lead in server positions (two laps of the five instances)
 HY_DDS = 1024           # c20e DEDUP: header word of chain CTA j's source CTA (src[j])
 HY_DDP = 1536           # c20e DEDUP: header word of source CTA j's dependent (transfer) CTA, or -1
+HY_PKN = 256            # pkh PKH: header word of chain CTA j's total chunks (H_PKN + j; hyplan32.build_packed)
 
 
 @dsl_user_op
@@ -981,6 +982,12 @@ BM = 128
 # stays unscaled.
 INP_SCALE = 2.0**-57
 INV_INP_SCALE = 2.0**57
+# rah RAH (12-05 fix): u = bf16(RAH_US inv' v).  Under A2 the record's inv' = bf16(inv beta_bf16) A1_FB carries PRESCALE's 2^-57 (in the
+# bf16 beta) on top of A1_FB = -2^-58: 2^-115 in all, right for MMA3's dv (~2^58 |v|), but it put u = inv' v at 2^-115 |T_beta v|, a bf16
+# subnormal for |T_beta v| < 2^-11 (absolute step 2^-18 in v units: e2e13 / e2e14's error floor, outputs gone at v RMS 1e-6).  The u pass
+# scales its fp32 result by RAH_US before the bf16 rounding (exact) and the identity that injects u is -2^58 / RAH_US = -2: bit-identical
+# to the old chain wherever the old u was a normal bf16, exact to bf16 rounding below that.
+RAH_US = 2.0**57
 NFT = 192
 STAGES = 5
 THREADS = 1024
@@ -1735,7 +1742,7 @@ def _pkd(
         assert COPY31 == 0, "SPF: COMPUTE mode (a COPY server reads no raw input)"
     # d32 P32_: V2 1 (required), EP 2, EA 4, MAP 8, HYT2 16, DC 32 (identical to pk31 at 0; d32/pk32_fork.py)
     if cutlass.const_expr(P32_ != 0):
-        assert (P32_ & ~63) == 0 and (P32_ & 1) == 1, "P32_: V2 1 (required), EP 2, EA 4, MAP 8, HYT2 16, DC 32"
+        assert (P32_ & ~127) == 0 and (P32_ & 1) == 1, "P32_: V2 1 (required), EP 2, EA 4, MAP 8, HYT2 16, DC 32, PKH 64"
         assert HY31 == 1 and COPY31 == 0 and SPF31 == 0 and HYT31 == 0, "P32_: on the P31_ COMPUTE hybrid (no COPY / SPF / HYT)"
     V32 = P32_ & 1
     EP32 = (P32_ >> 1) & 1
@@ -1743,6 +1750,7 @@ def _pkd(
     MAP32 = (P32_ >> 3) & 1
     HYT32 = (P32_ >> 4) & 1
     DC32 = (P32_ >> 5) & 1
+    PKH32 = (P32_ >> 6) & 1     # pkh P32_ bit 6 PKH: packed chain CTAs (several whole chains each, per-CTA warm window; asserts below DD41)
     # d33 P33_: XB 1, MR 2, BR 4 (identical to pk32 at 0; d33/pk33_fork.py)
     if cutlass.const_expr(P33_ != 0):
         assert (P33_ & ~7) == 0, "P33_: XB 1, MR 2, BR 4"
@@ -1812,6 +1820,12 @@ def _pkd(
     if cutlass.const_expr(DD41 != 0):
         assert all(((P41_ & 3) == 1, EA32 == 1, DC32 == 0, BR33 == 0, SEP35 == 0, GS34 == 0, SE34 == 0, RAH40 == 0, HY31 == 1,
                     COPY31 == 0, HYT32 == 0)), "c20e DEDUP: CPMAP-SF on the k8 v2 EA hybrid (no DC / BR / SEP / GS / SE / RAH / HYT2)"
+    if cutlass.const_expr(PKH32 != 0):
+        # pkh PKH: on the WS v2 EA hybrid's k8 chain (whole chains, CTA-cumulative positions); RAH's in-SM tests are piece-local.
+        # all((...)) as DD41: a long `and` chain in an assert slows the DSL's AST preprocessing of _pkd by minutes
+        assert all((V32 == 1, EA32 == 1, WS37 == 1, DC32 == 0, SEP35 == 0, HTR36 == 0, HYT32 == 0, DD41 == 0, RAH40 == 0, P41_ == 0,
+                    TRACE_ == 0, (P3_ & 128) == 0, (P4_ & 4) == 0)), \
+            "PKH: the WS v2 EA hybrid on k8 (no DC / SEP / HTR / HYT2 / DEDUP / RAH / CP-H / trace / GTTM; fused prep loop)"
     NST = STAGES + ((P4_ >> 2) & 1) - STG40       # t9s STG: 4 or 3 stages
     SB = STAGE_BYTES - 8192 * (((P4_ & 3) + 1) >> 2) + 20480 * DSG40     # t9s DSG: + a 20 KB G / H tail per stage
     SE = SB // 2
@@ -7164,6 +7178,8 @@ def _pkd(
                         d32n = (cute.arch.make_warp_uniform(sptn[d32k0 + d32kx]) + C - 1) // C
                         d32j = cute.arch.make_warp_uniform(sdst[d32k0 + d32kx])
                         d32c0 = cute.arch.make_warp_uniform(spt0[d32k0 + d32kx]) // C
+                        if cutlass.const_expr(PKH32 != 0):
+                            d32c0 = cute.arch.make_warp_uniform(ssrc[d32k0 + d32kx])   # pkh PKH: P0 = the consumer CTA's position
                         if cutlass.const_expr(TRACE_ == 1 and HTR36 == 1):
                             d36b = cutlass.Int32(tprobe[d32k0 + d32kx])  # d36 HTR: server-local record base of this unit
                         for d32ci in cutlass.range(d32n, unroll=1):
@@ -7753,7 +7769,7 @@ def _pkd(
                             k16 = (lane & 1) * 8 + e16
                             v16 = cutlass.BFloat16(0.0)
                             if n16 == k16:
-                                v16 = cutlass.BFloat16(-(2.0 ** -(A1_ANCH + 57.0)))
+                                v16 = cutlass.BFloat16(-(2.0 ** -(A1_ANCH + 57.0)) / (RAH_US if RAH40 != 0 else 1.0))   # rah RAH: u carries RAH_US
                             t_i16[((n16, k16), 0, 0, 0)] = v16
                         cute.arch.fence_proxy("async.shared", space="cta")
                         cute.arch.sync_warp()
@@ -10640,6 +10656,11 @@ def _pkd(
                 t_tiles = (seq_len + C - 1) // C
                 if cutlass.const_expr(WS37 == 1):
                     t_tiles = cutlass.min(t_tiles, q37cap)
+                if cutlass.const_expr(PKH32 != 0):
+                    # pkh PKH: q37cap = the CTA's remaining warm window (per CTA, not per piece; < 0 once spent).  No new names in
+                    # this loop body: a name first bound in a const_expr arm here blows up the DSL's AST preprocessing (~10x time / RSS)
+                    t_tiles = cutlass.max(t_tiles, cutlass.Int32(0))
+                    q37cap = q37cap - (seq_len + C - 1) // C
                 gQ = cute.flat_divide(cute.domain_offset((_cpm_row(bos, cpm), _cpm_head(hidx, cpm), 0), mQ), (C, 1, D))
                 gK = cute.flat_divide(cute.domain_offset((_cpm_row(bos, cpm), _cpm_head(hidx, cpm), 0), mK), (C, 1, D))
                 gG = cute.flat_divide(cute.domain_offset((_cpm_row(bos, cpm), _cpm_head(hidx, cpm), 0), mG), (C, 1, D))
@@ -10666,6 +10687,8 @@ def _pkd(
                     li0 += STAGES
                 n_iters = (t_tiles - li0 + STAGES - 1) // STAGES
                 ph0 += t_tiles
+                if cutlass.const_expr(PKH32 != 0):
+                    ph0 += (seq_len + C - 1) // C - t_tiles     # pkh PKH: the CTA stream advances by the full piece (rest: the ring)
                 if cutlass.const_expr((P3_ & 128) == 0):
                     ph0 = ph0 % STAGES
                 else:
@@ -12019,7 +12042,10 @@ def _pkd(
                                                 cute.gemm(mma_a, rh_c, rh_fa, rh_b1, rh_c)
                                         rh_st = cute.make_rmem_tensor(cute.make_layout((8,)), cutlass.BFloat16)
                                         for rh_e in cutlass.range_constexpr(8):
-                                            rh_st[rh_e] = cutlass.BFloat16(rh_c[rh_e])
+                                            if cutlass.const_expr(rh_x == 1):
+                                                rh_st[rh_e] = cutlass.BFloat16(rh_c[rh_e] * RAH_US)   # rah RAH: u at 2^-58 |T_beta v|
+                                            else:
+                                                rh_st[rh_e] = cutlass.BFloat16(rh_c[rh_e])
                                         rh_ao = rh_cb + (16 * rh_m + 8 * (rh_lm & 1) + rh_lr) * 128
                                         rh_ao = rh_ao ^ ((rh_ao >> 3) & 0x70)
                                         cute.copy(rh_stn, rh_st, cute.make_tensor(cute.make_ptr(cutlass.BFloat16, rh_ao, cute.AddressSpace.smem,
@@ -12117,6 +12143,8 @@ def _pkd(
                         r32pp = cutlass.Int32(1 ^ (WSJ0 & 1))      # r39 T1 WS: J0 RFREE / SFREE phases already completed
                         r32lp = cutlass.Int32(WSJ0 & 1)            # TAB / QK completed J0 times by the fused prep's arrivals
                         r32nr = ((cute.arch.make_warp_uniform(sptn[q30k0]) + C - 1) // C - inst + STAGES - 1) // STAGES
+                        if cutlass.const_expr(PKH32 != 0):
+                            r32nr = (cute.arch.make_warp_uniform(q31h[HY_PKN + q31s]) - inst + STAGES - 1) // STAGES   # pkh PKH: the CTA's total
                         if cutlass.const_expr(DC32 == 1):
                             r32db = (expt.iterator.toint() + cutlass.Int64(WS_HDR) + (cutlass.Int64(cute.make_tensor(cute.recast_ptr(
                                 expt.iterator, dtype=cutlass.Int64), cute.make_layout((WS_NP,)))[q31s]) + cutlass.Int64(inst))

@@ -1,0 +1,319 @@
+{
+ "note": "CORR_KERNEL section 6 (12-06, ksc/plan/e2e/CORR_KERNEL.md; PREREG results/corr2/PREREG_CORR2.md): the CP world's correction back ends on cpx -- cp2SJ back=cp2x2 / cp2x (corr.Cp2xCorr, csrc/cp2x_corr.cu) and sf back=sfx2 / sfx (kda_b200/sf_cpx.py) vs the shipped back ends.  'rows' = ablation ladders (bench/ablation.py --ladders bench/corr2.json --no-sota --vs-den through e2e/remote_corr2.sh = remote_phc.sh with PHC_ROWS / PHC_TAG / PHC_CACHES); 'prof' = per-node device times and full / pass / back graphs in the same rounds.  Persistent kernels = the cached ones of the routed arms (no generator change).",
+ "rows": [
+  {
+   "row": "corr2 A H16 8K",
+   "lens": [
+    8192
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8",
+   "ctrl": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "group": "A",
+   "note": "CORR_KERNEL 6: cp2SJ H16 8K shipped (cp2_correct) vs back=cp2x2 / cp2x (Cp2xCorr: cpx rows + in-kernel X_1 image + X_end slabs, one launch; bitwise == shipped); PREREG_CORR2 P3-P5",
+   "steps": [
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "cp2SJ shipped (cp2_correct rows + slabs)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2
+     },
+     "single": true
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2",
+     "step": "back=cp2x2 (cp2x_s2x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2,
+      "back": "cp2x2"
+     },
+     "single": true,
+     "vs": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4"
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x",
+     "step": "back=cp2x (cp2x_s1x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2,
+      "back": "cp2x"
+     },
+     "single": true,
+     "vs": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2"
+    }
+   ]
+  },
+  {
+   "row": "corr2 A H16 16K",
+   "lens": [
+    16384
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8",
+   "ctrl": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "group": "A",
+   "note": "CORR_KERNEL 6: cp2SJ H16 16K shipped (cp2_correct) vs back=cp2x2 / cp2x (Cp2xCorr: cpx rows + in-kernel X_1 image + X_end slabs, one launch; bitwise == shipped); PREREG_CORR2 P3-P5",
+   "steps": [
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "cp2SJ shipped (cp2_correct rows + slabs)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2
+     },
+     "single": true
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2",
+     "step": "back=cp2x2 (cp2x_s2x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2,
+      "back": "cp2x2"
+     },
+     "single": true,
+     "vs": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4"
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x",
+     "step": "back=cp2x (cp2x_s1x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2,
+      "back": "cp2x"
+     },
+     "single": true,
+     "vs": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2"
+    }
+   ]
+  },
+  {
+   "row": "corr2 A H16 4K",
+   "lens": [
+    4096
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8",
+   "ctrl": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+   "group": "A",
+   "note": "CORR_KERNEL 6: cp2SJ H16 4K shipped (cp2_correct) vs back=cp2x2 / cp2x (Cp2xCorr: cpx rows + in-kernel X_1 image + X_end slabs, one launch; bitwise == shipped); PREREG_CORR2 P3-P5",
+   "steps": [
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "cp2SJ shipped (cp2_correct rows + slabs)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2
+     },
+     "single": true
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2",
+     "step": "back=cp2x2 (cp2x_s2x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2,
+      "back": "cp2x2"
+     },
+     "single": true,
+     "vs": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4"
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x",
+     "step": "back=cp2x (cp2x_s1x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2,
+      "back": "cp2x"
+     },
+     "single": true,
+     "vs": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2"
+    }
+   ]
+  },
+  {
+   "row": "corr2 A H8 16K",
+   "lens": [
+    16384
+   ],
+   "H": 8,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8",
+   "ctrl": "sf:4:on:p3x",
+   "group": "A",
+   "note": "CORR_KERNEL 6.4: the sf:4 route at H8 16K vs back=sfx2 / sfx (sf_cpx.SFBackX: cp_compose2 on the SF layout + cpx; TF32 compose class); + cp2SJ / cp2x2 at H8 (descriptive); PREREG_CORR2 P6-P8",
+   "steps": [
+    {
+     "spec": "sf:4:on:p3x",
+     "step": "sf:4:on:p3x (route: r5a fused3x_s1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 4
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:4:on:p3x|back=sfx2",
+     "step": "back=sfx2 (cp_compose2 SF + cpx_s2x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 4,
+      "back": "sfx2"
+     },
+     "single": true,
+     "vs": "sf:4:on:p3x"
+    },
+    {
+     "spec": "sf:4:on:p3x|back=sfx",
+     "step": "back=sfx (cp_compose2 SF + cpx_s1x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 4,
+      "back": "sfx"
+     },
+     "single": true,
+     "vs": "sf:4:on:p3x|back=sfx2"
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "cp2SJ at H8 (not routed)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2
+     },
+     "single": true,
+     "vs": "sf:4:on:p3x"
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2",
+     "step": "cp2SJ back=cp2x2 at H8",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 2,
+      "back": "cp2x2"
+     },
+     "single": true,
+     "vs": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4"
+    }
+   ]
+  },
+  {
+   "row": "corr2 A H8 8K",
+   "lens": [
+    8192
+   ],
+   "H": 8,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8",
+   "ctrl": "sf:4:onF:p3x",
+   "group": "A",
+   "note": "CORR_KERNEL 6.4: the sf:4 route at H8 8K vs back=sfx2 / sfx (sf_cpx.SFBackX: cp_compose2 on the SF layout + cpx; TF32 compose class); PREREG_CORR2 P6-P8",
+   "steps": [
+    {
+     "spec": "sf:4:onF:p3x",
+     "step": "sf:4:onF:p3x (route: r5a fused3x_s1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 4
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:4:onF:p3x|back=sfx2",
+     "step": "back=sfx2 (cp_compose2 SF + cpx_s2x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 4,
+      "back": "sfx2"
+     },
+     "single": true,
+     "vs": "sf:4:onF:p3x"
+    },
+    {
+     "spec": "sf:4:onF:p3x|back=sfx",
+     "step": "back=sfx (cp_compose2 SF + cpx_s1x1)",
+     "levers": {
+      "world": "cp",
+      "lam": "k8",
+      "module": "persistent",
+      "N": 4,
+      "back": "sfx"
+     },
+     "single": true,
+     "vs": "sf:4:onF:p3x|back=sfx2"
+    }
+   ]
+  }
+ ],
+ "prof": [
+  {
+   "cell": "H16 8K",
+   "T": 8192,
+   "H": 16,
+   "specs": [
+    "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+    "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2"
+   ]
+  },
+  {
+   "cell": "H16 16K",
+   "T": 16384,
+   "H": 16,
+   "specs": [
+    "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+    "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4|back=cp2x2"
+   ]
+  },
+  {
+   "cell": "H8 16K",
+   "T": 16384,
+   "H": 8,
+   "specs": [
+    "sf:4:on:p3x",
+    "sf:4:on:p3x|back=sfx2"
+   ]
+  }
+ ]
+}

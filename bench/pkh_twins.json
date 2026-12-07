@@ -1,0 +1,447 @@
+{
+ "note": "U2a (ksc/plan/unify/U2A_BUILD_NOTES.md): the persistent PKH twins route:pkh<m>_x5mnq1_w2@persistent next to the persistent_cph PKH arms on the pkh1 round rows (tests/pkh_rows.py) -- tools/precompile.py --cells=abl --ladders=bench/pkh_twins.json builds them, tools/sass_gate.py pairs them (levers.pair). Not a routed set: the router keeps the cph arms until U3. U3 (12-06): the router's route:pkh<m>_x5mnq1_w2 moved to persistent (== the @persistent twin); the cph side here is the '@cph' alias.",
+ "rows": [
+  {
+   "row": "pkh twins mix8k:16",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:pkh32_x5mnq1_w2@cph",
+   "ctrl": "route:pkh32_x5mnq1_w2@persistent",
+   "group": "PKH",
+   "note": "U2a: persistent PKH twin vs the cph arm (same knobs; pkh_m is host-only, so one kernel per H and module); expect identical normalised SASS, outputs bitwise = k8",
+   "steps": [
+    {
+     "spec": "route:pkh32_x5mnq1_w2@cph",
+     "step": "cph PKH m32",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 32,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh32_x5mnq1_w2@persistent",
+     "step": "persistent PKH m32 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 32,
+      "module": "persistent",
+      "pair": "route:pkh32_x5mnq1_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh40_x5mnq1_w2@cph",
+     "step": "cph PKH m40",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 40,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh40_x5mnq1_w2@persistent",
+     "step": "persistent PKH m40 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 40,
+      "module": "persistent",
+      "pair": "route:pkh40_x5mnq1_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh48_x5mnq1_w2@cph",
+     "step": "cph PKH m48",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 48,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh48_x5mnq1_w2@persistent",
+     "step": "persistent PKH m48 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 48,
+      "module": "persistent",
+      "pair": "route:pkh48_x5mnq1_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh56_x5mnq1_w2@cph",
+     "step": "cph PKH m56",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 56,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh56_x5mnq1_w2@persistent",
+     "step": "persistent PKH m56 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 56,
+      "module": "persistent",
+      "pair": "route:pkh56_x5mnq1_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh64_x5mnq1_w2@cph",
+     "step": "cph PKH m64",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh64_x5mnq1_w2@persistent",
+     "step": "persistent PKH m64 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent",
+      "pair": "route:pkh64_x5mnq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "pkh twins mix8k:24",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 24,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:pkh40_x5mnq1_w2@cph",
+   "ctrl": "route:pkh40_x5mnq1_w2@persistent",
+   "group": "PKH",
+   "note": "U2a: persistent PKH twin vs the cph arm (same knobs; pkh_m is host-only, so one kernel per H and module); expect identical normalised SASS, outputs bitwise = k8",
+   "steps": [
+    {
+     "spec": "route:pkh40_x5mnq1_w2@cph",
+     "step": "cph PKH m40",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 40,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh40_x5mnq1_w2@persistent",
+     "step": "persistent PKH m40 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 40,
+      "module": "persistent",
+      "pair": "route:pkh40_x5mnq1_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh48_x5mnq1_w2@cph",
+     "step": "cph PKH m48",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 48,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh48_x5mnq1_w2@persistent",
+     "step": "persistent PKH m48 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 48,
+      "module": "persistent",
+      "pair": "route:pkh48_x5mnq1_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh56_x5mnq1_w2@cph",
+     "step": "cph PKH m56",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 56,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh56_x5mnq1_w2@persistent",
+     "step": "persistent PKH m56 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 56,
+      "module": "persistent",
+      "pair": "route:pkh56_x5mnq1_w2@cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh64_x5mnq1_w2@cph",
+     "step": "cph PKH m64",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh64_x5mnq1_w2@persistent",
+     "step": "persistent PKH m64 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent",
+      "pair": "route:pkh64_x5mnq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "pkh twins mix8k:32",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 32,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:pkh56_x5mnq1_w2@cph",
+   "ctrl": "route:pkh56_x5mnq1_w2@persistent",
+   "group": "PKH",
+   "note": "U2a: persistent PKH twin vs the cph arm (same knobs; pkh_m is host-only, so one kernel per H and module); expect identical normalised SASS, outputs bitwise = k8",
+   "steps": [
+    {
+     "spec": "route:pkh56_x5mnq1_w2@cph",
+     "step": "cph PKH m56",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 56,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh56_x5mnq1_w2@persistent",
+     "step": "persistent PKH m56 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 56,
+      "module": "persistent",
+      "pair": "route:pkh56_x5mnq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "pkh twins 16x1024:8",
+   "lens": [
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024
+   ],
+   "H": 8,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:pkh64_x5mnq1_w2@cph",
+   "ctrl": "route:pkh64_x5mnq1_w2@persistent",
+   "group": "PKH",
+   "note": "U2a: persistent PKH twin vs the cph arm (same knobs; pkh_m is host-only, so one kernel per H and module); expect identical normalised SASS, outputs bitwise = k8",
+   "steps": [
+    {
+     "spec": "route:pkh64_x5mnq1_w2@cph",
+     "step": "cph PKH m64",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh64_x5mnq1_w2@persistent",
+     "step": "persistent PKH m64 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent",
+      "pair": "route:pkh64_x5mnq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "pkh twins 16x1024:16",
+   "lens": [
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024,
+    1024
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:pkh64_x5mnq1_w2@cph",
+   "ctrl": "route:pkh64_x5mnq1_w2@persistent",
+   "group": "PKH",
+   "note": "U2a: persistent PKH twin vs the cph arm (same knobs; pkh_m is host-only, so one kernel per H and module); expect identical normalised SASS, outputs bitwise = k8",
+   "steps": [
+    {
+     "spec": "route:pkh64_x5mnq1_w2@cph",
+     "step": "cph PKH m64",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh64_x5mnq1_w2@persistent",
+     "step": "persistent PKH m64 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 64,
+      "module": "persistent",
+      "pair": "route:pkh64_x5mnq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "pkh twins ctrlB:16",
+   "lens": [
+    1024,
+    3072,
+    4096
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:pkh48_x5mnq1_w2@cph",
+   "ctrl": "route:pkh48_x5mnq1_w2@persistent",
+   "group": "PKH",
+   "note": "U2a: persistent PKH twin vs the cph arm (same knobs; pkh_m is host-only, so one kernel per H and module); expect identical normalised SASS, outputs bitwise = k8",
+   "steps": [
+    {
+     "spec": "route:pkh48_x5mnq1_w2@cph",
+     "step": "cph PKH m48",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 48,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:pkh48_x5mnq1_w2@persistent",
+     "step": "persistent PKH m48 (U2a twin, same knobs)",
+     "levers": {
+      "f": 5,
+      "lam": "k8",
+      "pkh": 48,
+      "module": "persistent",
+      "pair": "route:pkh48_x5mnq1_w2@cph"
+     },
+     "single": true
+    }
+   ]
+  }
+ ]
+}

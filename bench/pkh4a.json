@@ -1,0 +1,415 @@
+{
+ "note": "pkh4a (prepared 12-06, NOT enqueued; PREREG results/pkh4/PREREG_PKH4A.md, runner e2e/remote_pkh4.sh -> tests/pkh_round.py --round pkh4a, rows read by tests/pkh_rows.py): PKH on the RAH arm (route:pkh<m>_rahWTME_x5mnq1_w3, P32_ bit 6 + P40_ RA | RAH) at H16 (Kimi TP2 chunked-prefill steps) + two keep checks + the box control.  Per row: k8 (FP64 / WS bitwise reference), today's route (pkh4 router, KDA_PKH_RA unset), PKH-WS, the unpacked rahWTME_x5mnq1_w3 (bitwise reference of every PKH-RAH arm and timing), PKH-RAH at m 20..36.  Roles: decide = the ADOPT rows, probe = measured, not counted for ADOPT, keep = the router keeps today's route with PKH-RAH on, ctrl = box control.",
+ "round": "pkh4a",
+ "ra_ref": "route:rahWTME_x5mnq1_w3",
+ "bitwise_ref": {
+  "route:pkh*_rahWTME_x5mnq1_w3": "route:rahWTME_x5mnq1_w3",
+  "*": "route:k8 (RA arms: FP64 only)"
+ },
+ "adopt": {
+  "rows": [
+   "a2:16",
+   "cp16b:16",
+   "cp8a:16",
+   "cp8f:16"
+  ],
+  "need": 2,
+  "ratio": 0.97,
+  "m_rule": 1.03,
+  "keep_ratio": 0.97
+ },
+ "rows": [
+  {
+   "row": "ctrl1:16",
+   "lens": [
+    2048
+   ],
+   "H": 16,
+   "h0": "random",
+   "role": "ctrl",
+   "route": "route:lzf5dx_rahWTME_x5rnq1_w4",
+   "arms": [
+    "route:lzf5dx_rahWTME_x5rnq1_w4"
+   ],
+   "note": "box control (B = 1 routes.json H16 2K; pkh1 53.4 / pkh2 53.3 / routes.json 53.2 us)"
+  },
+  {
+   "row": "a2:16",
+   "lens": [
+    12288,
+    2048,
+    1024,
+    1024
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "role": "decide",
+   "route": "route:rahWTME_x5mnq1_w2",
+   "arms": [
+    "route:k8",
+    "route:rahWTME_x5mnq1_w2",
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "Kimi A2 16K (TP2); today RA w2 (pkh3b 307.5); model PKH-RAH m24 0.910 x route"
+  },
+  {
+   "row": "cp16b:16",
+   "lens": [
+    12288,
+    2048,
+    1024,
+    512,
+    256,
+    256
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "role": "decide",
+   "route": "route:pkh32_x5mnq1_w2",
+   "arms": [
+    "route:k8",
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "16K step 12K chunk + 5 prompts; today PKH-WS pkh32 (pkh3b 300.6); model m24 0.917; H8 RA analog 0.896"
+  },
+  {
+   "row": "cp8a:16",
+   "lens": [
+    6144,
+    1024,
+    512,
+    256,
+    256
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "role": "decide",
+   "route": "route:x5mnq1_w2",
+   "arms": [
+    "route:k8",
+    "route:x5mnq1_w2",
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "8K step 6K chunk + 4 prompts; today x5mnq1_w2 (pkh3b 165.3); model m24 0.901"
+  },
+  {
+   "row": "cp8f:16",
+   "lens": [
+    5056,
+    1536,
+    704,
+    640,
+    320
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "role": "decide",
+   "route": "route:pkh32_x5mnq1_w2",
+   "arms": [
+    "route:k8",
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "8K step B5 (padded); today PKH-WS pkh32 (pkh3b 135.1); model m28 0.930"
+  },
+  {
+   "row": "cp16:16",
+   "lens": [
+    8192,
+    4096,
+    2048,
+    1024,
+    512,
+    512
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "role": "probe",
+   "route": "route:pkh40_x5mnq1_w2",
+   "arms": [
+    "route:k8",
+    "route:pkh40_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "16K step; today PKH-WS pkh40 (pkh3b 209.5); model m36 0.938 (rho 0.95: not counted for ADOPT); H8 RA analog 0.926"
+  },
+  {
+   "row": "cp16h:16",
+   "lens": [
+    8192,
+    4096,
+    4096
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "role": "probe",
+   "route": "route:x5mnq1_w2",
+   "arms": [
+    "route:k8",
+    "route:x5mnq1_w2",
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "16K step B3; today x5mnq1_w2 (pkh3b 209.7); model m32 0.938 (rho 0.83)"
+  },
+  {
+   "row": "cp3:16",
+   "lens": [
+    6144,
+    1024,
+    1024
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "role": "probe",
+   "route": "route:rahWTME_x5mnq1_w3",
+   "arms": [
+    "route:k8",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh32_x5mnq1_w2",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "8K step B3; today RA w3 (rtb1 153.4) = the bitwise RA reference; model m24 0.960; H8 RA analog 0.913"
+  },
+  {
+   "row": "mix8k:16",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 16,
+   "h0": "random",
+   "role": "keep",
+   "route": "route:pkh48_x5mnq1_w2",
+   "arms": [
+    "route:k8",
+    "route:pkh48_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "Kimi mix8k (TP2): keep check, today PKH-WS pkh48 (pkh3b 92.7); model best PKH-RAH m36 1.20 x route"
+  },
+  {
+   "row": "cp8b:8",
+   "lens": [
+    4096,
+    2048,
+    1024,
+    512,
+    256,
+    256
+   ],
+   "H": 8,
+   "h0": "mixed",
+   "role": "keep",
+   "route": "route:rahWTME_x5mnq1_w3",
+   "arms": [
+    "route:k8",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh32_x5mnq1_w2",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "8K step at H8 (TP4): keep check, today RA w3 (pkh3b 102.0) = the bitwise RA reference; model best m20 1.007"
+  }
+ ],
+ "boxes": {
+  "note": "12-06 split for vast (Verda refuses new boxes; vast B200 host 379418 ~$7.5/h, cap $0.95 -> ~300 s remote deadline incl. env): pkh4a1 = the decisive box (ctrl1 + the 4 ADOPT rows; per row today's route, PKH-WS, the unpacked RA w3 = the bitwise reference, PKH-RAH at the model's two best m; k8 + FP64 on cp8a:16 only; stress 50); pkh4a2 = the probes / keeps with the full 200-call stress + a 200-call stress-only pass of pkh4a1's PKH-RAH arms. Same kernels as pkh4a: kda_b200_pkh4a_cache.tgz covers both.",
+  "pkh4a1": [
+   {
+    "row": "ctrl1:16",
+    "arms": [
+     "route:lzf5dx_rahWTME_x5rnq1_w4"
+    ],
+    "fp64": false
+   },
+   {
+    "row": "cp8a:16",
+    "arms": [
+     "route:k8",
+     "route:x5mnq1_w2",
+     "route:pkh32_x5mnq1_w2",
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh24_rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": true
+   },
+   {
+    "row": "a2:16",
+    "arms": [
+     "route:rahWTME_x5mnq1_w2",
+     "route:pkh32_x5mnq1_w2",
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh24_rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": false
+   },
+   {
+    "row": "cp16b:16",
+    "arms": [
+     "route:pkh32_x5mnq1_w2",
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh24_rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": false
+   },
+   {
+    "row": "cp8f:16",
+    "arms": [
+     "route:pkh32_x5mnq1_w2",
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3",
+     "route:pkh32_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": false
+   }
+  ],
+  "pkh4a2": [
+   {
+    "row": "ctrl1:16",
+    "arms": [
+     "route:lzf5dx_rahWTME_x5rnq1_w4"
+    ],
+    "fp64": false
+   },
+   {
+    "row": "cp16:16",
+    "arms": [
+     "route:k8",
+     "route:pkh40_x5mnq1_w2",
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh32_rahWTME_x5mnq1_w3",
+     "route:pkh36_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": true
+   },
+   {
+    "row": "cp16h:16",
+    "arms": [
+     "route:x5mnq1_w2",
+     "route:pkh32_x5mnq1_w2",
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh32_rahWTME_x5mnq1_w3",
+     "route:pkh36_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": false
+   },
+   {
+    "row": "cp3:16",
+    "arms": [
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh32_x5mnq1_w2",
+     "route:pkh24_rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": false
+   },
+   {
+    "row": "mix8k:16",
+    "arms": [
+     "route:pkh48_x5mnq1_w2",
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh36_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": false
+   },
+   {
+    "row": "cp8b:8",
+    "arms": [
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh32_x5mnq1_w2",
+     "route:pkh20_rahWTME_x5mnq1_w3",
+     "route:pkh24_rahWTME_x5mnq1_w3"
+    ],
+    "fp64": false
+   }
+  ],
+  "pkh4a2_stress": [
+   {
+    "row": "a2:16",
+    "arms": [
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh24_rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3"
+    ]
+   },
+   {
+    "row": "cp16b:16",
+    "arms": [
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh24_rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3"
+    ]
+   },
+   {
+    "row": "cp8a:16",
+    "arms": [
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh24_rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3"
+    ]
+   },
+   {
+    "row": "cp8f:16",
+    "arms": [
+     "route:rahWTME_x5mnq1_w3",
+     "route:pkh28_rahWTME_x5mnq1_w3",
+     "route:pkh32_rahWTME_x5mnq1_w3"
+    ]
+   }
+  ]
+ }
+}

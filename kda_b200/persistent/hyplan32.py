@@ -494,6 +494,384 @@ def cp_src_ph(chain_ids, H, HN):
         out.append(pos[s * H + h - HN] if h >= HN else j)
     return out
 
+
+# ------------------------------------------------------------------------------------------------------------------------ pkh PKH
+# PKH (packed hybrid, P32_ bit 6 on persistent_cph's WS x-arms; ksc/plan/mixed/PKH_CENSUS.md, PKH_DESIGN.md): m chain CTAs each run
+# several WHOLE chains back to back (k8's LPT over cost = chunks + PIECE_OVERHEAD, pieces in LPT assignment order), the other sm - m CTAs
+# are servers.  A chain CTA's position P = its CTA-cumulative chunk index (k8's stage stream: instance = P mod 5).  The warm window is
+# PER CTA (positions P < 5 warm of a served instance are prepped in-SM, whatever piece they fall in); every other served position comes
+# from ring (cta, instance) as record rec = P div 5 (n = (rec - warm) RM + i RI, slot = n mod D: build()'s formulas on P).  Server units
+# are build()'s window-major runs over the CTA streams, cut at piece boundaries (a unit is one chain's contiguous chunk range); a unit
+# carries ssrc = P0 (its first chunk's CTA position: the kernel dumper's c) and spt0 = the chain-local token offset (the prep's input).
+# Header word H_PKN + j = CTA j's total chunks (the ring loop's record bound).  No DC / DUMP / DEDUP / groups.
+# pkh4 PKH-RAH (stage 2, rah=True): the RAH arm (rahWTME: RA chain, servers build u / w): + the U ring (layout(m, rah=True), header H_U;
+# u of record slot (rid, slot) at H_U + (rid D + slot) U_BYTES, rid = the CTA's ring id as above).  The chain loader's in-SM test is
+# per CTA (kernel _rah_insm_pk: chunk t of piece kx is in-SM iff kx == 0 and t < 5 J0), so every chain CTA's FIRST piece (its largest
+# chain under LPT) must hold >= 5 J0 chunks: build_packed refuses otherwise (first_min), and only mask 31 (every instance served).
+H_PKN = 256                  # pkh PKH: header words H_PKN + j (j < m) = total chunks of chain CTA j
+PIECE_OVERHEAD = 3           # = persistent*/forward.PIECE_OVERHEAD (LPT cost of a piece = chunks + 3)
+PKH_MAX_PIECES = HDR_OFF // 8   # the int64 DUMP base table below the header: one word per chain piece (forward w64[:npc])
+MAP32_ORDER = (0, 1, 2, 0, 3)   # kernel HY_MAP32 0x30210: stage s -> dumper warp (MAP); the deadlock model's per-warp order
+
+
+def lpt(costs, nslots):
+    """== persistent*/forward._lpt: longest-processing-time packing of whole chains -> (slots: chain indices in assignment order, loads)"""
+    import heapq
+    heap = [(0, slot) for slot in range(nslots)]
+    heapq.heapify(heap)
+    slots = [[] for _ in range(nslots)]
+    loads = [0] * nslots
+    for chain in sorted(range(len(costs)), key=lambda c: (-costs[c], c)):
+        load, slot = heapq.heappop(heap)
+        slots[slot].append(chain)
+        loads[slot] = load + costs[chain]
+        heapq.heappush(heap, (loads[slot], slot))
+    return slots, loads
+
+
+def pkh_span(chunks, m):
+    """LPT makespan (chunks + PIECE_OVERHEAD per piece) of whole chains on min(m, len(chunks)) CTAs, and the per-CTA loads"""
+    m = max(1, min(int(m), len(chunks)))
+    _, loads = lpt([n + PIECE_OVERHEAD for n in chunks], m)
+    return max(loads), loads
+
+
+def pkh_first_min(chunks, m):
+    """build_packed's first_min without building: the smallest first piece over the chain CTAs = the m-th largest chain (LPT gives each
+    of the m largest chains its own empty CTA first); pkh4 PKH-RAH routes only when it is >= 5 J0 (forward, batch.pkh_ra_guard)"""
+    m = max(1, min(int(m), len(chunks)))
+    return sorted(chunks, reverse=True)[m - 1]
+
+
+def build_packed(chain_ids, chain_tok, sm, mask, m, ring="inst", slots=2, warm=1, ramp=0, min_srv=MIN_SRV, rah=False):
+    """host plan of one PKH launch: min(m, chains) chain CTAs, each a list of whole chains (LPT), then sm - m servers.  chain_ids: kernel
+    chain ids (seq * H + head), chain_tok: tokens per chain (whole 32-token chunks).  Same dict as build() (mode 'pkh'; chunks = the CTAs'
+    total chunks) + pieces [(cta, chain index, CTA base position, chunks)], cta_total, loads, makespan, npc (chain pieces), first_min.
+    rah (pkh4 PKH-RAH): + the U ring (layout rah, header H_U); ValueError unless mask 31 and first_min >= 5 warm (the loader's in-SM test)."""
+    nchain = len(chain_ids)
+    assert nchain >= 1 and len(chain_tok) == nchain
+    assert all(t % C == 0 and t > 0 for t in chain_tok), "PKH: whole 32-token chunks, no empty chain"
+    assert 0 < mask < (1 << NST), mask
+    warm, ramp = int(warm), int(ramp)
+    assert 1 <= warm <= 7, "PKH: on the WS hybrid (1 <= J0 <= 7: the per-CTA warm window)"
+    assert 0 <= ramp <= 8, ramp
+    NG, GI, RM, RI = ring_params(ring, mask, slots)
+    m = min(int(m), nchain)
+    assert m >= 1, m
+    nsrv = sm - m
+    if nsrv < max(1, min_srv):
+        raise ValueError(f"PKH: {m} chain CTAs leave {nsrv} server SMs (< {min_srv})")
+    if H_POFF + sm + 1 > H_PKN or H_PKN + m > H_DDS:
+        raise ValueError("PKH: header room (POFF < H_PKN, H_PKN + m <= H_DDS)")
+    if nchain > PKH_MAX_PIECES:
+        raise ValueError(f"PKH: {nchain} chain pieces > {PKH_MAX_PIECES} (the DUMP base table below the header)")
+    chunks = [t // C for t in chain_tok]
+    cslots, loads = lpt([n + PIECE_OVERHEAD for n in chunks], m)
+    first_min = min(chunks[sl[0]] for sl in cslots)
+    assert first_min == pkh_first_min(chunks, m)
+    if rah and mask != (1 << NST) - 1:
+        raise ValueError(f"PKH-RAH: mask 31 only (got {mask})")
+    if rah and first_min < NST * warm:
+        raise ValueError(f"PKH-RAH: a chain CTA's first piece has {first_min} chunks < 5 J0 = {NST * warm} (loader in-SM test kx == 0)")
+    pieces, cta_total, piece_at = [], [], {}
+    for j, sl in enumerate(cslots):
+        P = 0
+        for c in sl:
+            pieces.append((j, c, P, chunks[c]))
+            for p in range(P, P + chunks[c]):
+                piece_at[(j, p)] = (c, P)
+            P += chunks[c]
+        cta_total.append(P)
+    # window-major runs over the CTA streams (build()'s unit order), cut at piece boundaries
+    units_ = []
+    for (j, P0, n) in units(cta_total, mask, None, warm, ramp):
+        cur = None
+        for p in range(P0, P0 + n):
+            c, b = piece_at[(j, p)]
+            if cur is not None and cur[3] == c:
+                cur[2] += 1
+            else:
+                if cur is not None:
+                    units_.append(tuple(cur))
+                cur = [j, p, 1, c, p - b]
+        units_.append(tuple(cur))
+    srv = [[] for _ in range(nsrv)]
+    for u, x in enumerate(units_):
+        srv[u % nsrv].append(x)                       # d31's static round-robin (groups 1)
+    soff, sch, st0, stn, ssr, sds = [0], [], [], [], [], []
+    for j in range(sm):
+        if j < m:
+            for c in cslots[j]:
+                sch.append(chain_ids[c])
+                st0.append(0)
+                stn.append(chain_tok[c])
+                ssr.append(-1)
+                sds.append(-1)
+        soff.append(len(sch))
+    npc = len(sch)
+    poff = [0] * (sm + 1)
+    for s in range(m + 1):
+        poff[s] = npc
+    for k in range(nsrv):
+        poff[m + k] = len(sch)
+        for (j, P0, n, c, c0) in srv[k]:
+            sch.append(chain_ids[c])
+            st0.append(c0 * C)                        # chain-local token offset: the server prep's input rows
+            stn.append(n * C)
+            ssr.append(P0)                            # pkh: the consumer CTA's position of the unit's first chunk (the dumper's c)
+            sds.append(j)
+        poff[m + k + 1] = len(sch)
+    lay = layout(m, 0, rah=bool(rah))
+    hdr = [0] * HDR_W
+    hdr[H_MAGIC], hdr[H_NCH], hdr[H_WR], hdr[H_MODE], hdr[H_NSRV] = MAGIC, m, slots, 0, nsrv
+    hdr[H_U] = lay.get("u", 0)                        # pkh4 PKH-RAH: the U ring (0 without RAH, as build())
+    hdr[H_CNT], hdr[H_RING], hdr[H_MASK], hdr[H_NUNIT] = lay["cnt"], lay["ring"], mask, len(sch) - npc
+    hdr[H_NG], hdr[H_GI], hdr[H_RM], hdr[H_RI], hdr[H_DC] = NG, GI, RM, RI, 0
+    hdr[H_WARM] = warm
+    for i, v in enumerate(poff):
+        hdr[H_POFF + i] = v
+    for j in range(m):
+        hdr[H_PKN + j] = cta_total[j]
+    srv_chunks = [sum(x[2] for x in s) for s in srv]
+    nr = len(served(mask))
+    return dict(soff=soff, schain=sch, spt0=st0, sptn=stn, ssrc=ssr, sdst=sds, hdr=hdr, poff=poff, servers=srv, nch=m, nsrv=nsrv,
+                ring=ring, D=slots, NG=NG, GI=GI, RM=RM, RI=RI, groups=1, dc=False, mask=mask, chunks=list(cta_total), layout=lay,
+                bases=dump_bases(chunks, lay["K"]), srv_chunks=srv_chunks, served_chunks=sum(srv_chunks), total_chunks=sum(chunks),
+                f=sum(srv_chunks) / max(1, sum(chunks)), ring_bytes_used=m * (nr if ring == "inst" else 1) * slots * WS_REC, wr=slots,
+                mode="pkh", warm=warm, ramp=ramp, dedup=None, m=m, pieces=pieces, cta_total=cta_total, loads=loads,
+                makespan=max(loads), npc=npc, units=units_, chain_chunks=chunks, chain_ids=list(chain_ids),
+                ppc=(min(len(x) for x in cslots), max(len(x) for x in cslots)), first_min=first_min, rah=bool(rah))
+
+
+def _pkh_fused(tot_pieces, inst, cap):
+    """the kernel's fused prep loop on one chain CTA for one instance (pkh form): per piece t_full = chunks, t = min(t_full,
+    max(cap - pos, 0)), li0 = (inst - ph0) mod 5, n_iters = ceil((t - li0) / 5), ph0 += t_full, pos += t_full -> CTA positions prepped"""
+    out, ph0, pos = [], 0, 0
+    for b, n in tot_pieces:
+        t = min(n, max(cap - pos, 0))
+        li0 = (inst - ph0) % NST
+        nit = max(0, (t - li0 + NST - 1) // NST)
+        out += [b + li0 + NST * it for it in range(nit)]
+        ph0 = (ph0 + n) % NST
+        pos += n
+    return out
+
+
+def emulate_packed(P, loader="cta"):
+    """$0 dataflow emulation of the PKH kernel formulas on a build_packed plan (mirrors persistent_cph/kernel.py under PKH32):
+      server dumper  c = ssrc[u] + ci (CTA position), rec = c div 5, i = c mod 5, rid = 5 j + i GI, n = (rec - J0) RM + i RI, slot = n mod D
+      server prep    chain schain[u], chain-local chunk spt0[u] / 32 + ci  (must be the chunk the consumer's position c holds)
+      chain ring     records r = J0 .. ceil((H_PKN[j] - inst) / 5) - 1 of every served instance, position c = inst + 5 r
+      chain fused    per piece: t = min(t_full, max(5 J0 - pos, 0)) for a served instance (no cap otherwise), li0 from the CTA stream
+    Checks: every position of every CTA is prepped exactly once (in-SM xor ring), each served position produced once by a unit of the
+    right (chain, chain-local chunk), producer / consumer (rid, n, slot, ring address, counter block, ready value) agree, slots step by D,
+    a served instance preps exactly min(J0, its records) in-SM (the ring loop's starting parities), no unit crosses a piece, header words,
+    ring / counter areas, DUMP base table room.
+    pkh4 PKH-RAH (P['rah']): mask 31; every CTA's first piece >= 5 J0 chunks; the chain loader's in-SM set (kernel _rah_insm_pk: chunk t
+    of piece kx with kx == 0 and t < 5 J0 -> the v TMA to VRAW / U2ACC and the VFREE / QKC waits) == the fused prep loop's in-SM CTA
+    positions (the prep builds u / w there) on every CTA; header H_U == the layout's U ring; every produced / consumed u tile
+    H_U + (rid D + slot) U_BYTES inside the U ring.  loader='piece' emulates the stage-1 piece-local test (t < 5 J0 in every piece;
+    the negative control: it must disagree on a multi-piece CTA)."""
+    err = []
+    lay, m, mask, hdr = P["layout"], P["nch"], P["mask"], P["hdr"]
+    Dd, GI, RM, RI, W = hdr[H_WR], hdr[H_GI], hdr[H_RM], hdr[H_RI], hdr[H_WARM]
+    sm = m + P["nsrv"]
+    if hdr[H_NCH] != m:
+        err.append("header NCH != m")
+    if P["npc"] > PKH_MAX_PIECES:
+        err.append(f"{P['npc']} chain pieces > {PKH_MAX_PIECES}")
+    if H_POFF + sm + 1 > H_PKN or H_PKN + m > H_DDS:
+        err.append("header words overlap (POFF / PKN / DDS)")
+    ring_hi = lay["ring"] + m * NST * WR_MAX * WS_REC
+    # the chain CTAs' piece maps from the plan arrays (what the kernel's chain roles read: soff / schain / sptn)
+    cid = {c: k for k, c in enumerate(P["chain_ids"])}
+    holds, pieces_of = {}, {}
+    for j in range(m):
+        b = 0
+        pieces_of[j] = []
+        for k in range(P["soff"][j], P["soff"][j + 1]):
+            n = P["sptn"][k] // C
+            if P["spt0"][k] != 0 or P["ssrc"][k] != -1 or P["sdst"][k] != -1:
+                err.append(f"chain piece {k}: not a whole chain (spt0 / ssrc / sdst)")
+            for p in range(b, b + n):
+                holds[(j, p)] = (P["schain"][k], p - b)
+            pieces_of[j].append((b, n))
+            b += n
+        if hdr[H_PKN + j] != b:
+            err.append(f"header PKN[{j}] {hdr[H_PKN + j]} != CTA total {b}")
+    for s in range(m, sm):
+        if P["soff"][s] != P["soff"][s + 1]:
+            err.append(f"server CTA {s} has chain pieces")
+    # server side
+    prod = {}
+    for s in range(m, sm):
+        k0, k1 = hdr[H_POFF + s], hdr[H_POFF + s + 1]
+        for u in range(k0, k1):
+            n_ = (P["sptn"][u] + C - 1) // C
+            j, P0, ch, c0 = P["sdst"][u], P["ssrc"][u], P["schain"][u], P["spt0"][u] // C
+            if not 0 <= j < m or P0 < 0:
+                err.append(f"unit {u}: consumer {j} / P0 {P0}")
+                continue
+            if P["spt0"][u] % C or P["sptn"][u] % C or n_ < 1:
+                err.append(f"unit {u}: not whole chunks")
+            for ci in range(n_):
+                c = P0 + ci
+                if holds.get((j, c)) != (ch, c0 + ci):
+                    err.append(f"unit {u}: position {c} of CTA {j} holds {holds.get((j, c))}, the unit preps ({ch}, {c0 + ci}) "
+                               f"(crosses a piece or wrong chain)")
+                rec, i = c // NST, c % NST
+                if not (mask >> i) & 1 or rec < W:
+                    err.append(f"unit {u}: position {c} of CTA {j} is not served / in the warm window")
+                rid = j * NST + i * GI
+                n = (rec - W) * RM + i * RI
+                slot = n % Dd
+                if (j, c) in prod:
+                    err.append(f"(cta {j}, position {c}) produced twice")
+                prod[(j, c)] = (rid, n, slot, hdr[H_RING] + (rid * Dd + slot) * WS_REC, hdr[H_CNT] + rid * CNTB, n + 1)
+    # chain side: ring records + fused-loop in-SM positions
+    cons, insm, slot_seq = {}, {}, {}
+    for j in range(m):
+        tot = hdr[H_PKN + j]
+        for i in range(NST):
+            sv = (mask >> i) & 1
+            fused = _pkh_fused(pieces_of[j], i, NST * W if sv else 1 << 30)
+            for c in fused:
+                if c % NST != i:
+                    err.append(f"cta {j} inst {i}: fused position {c} of another instance")
+                insm[(j, c)] = insm.get((j, c), 0) + 1
+            if not sv:
+                continue
+            nrec = (tot - i + NST - 1) // NST
+            if len(fused) != min(W, nrec):
+                err.append(f"cta {j} inst {i}: {len(fused)} in-SM records != min(J0 {W}, {nrec}) (ring loop parities)")
+            rid = j * NST + i * GI
+            for r in range(W, nrec):
+                c = i + NST * r
+                n = (r - W) * RM + i * RI
+                slot = n % Dd
+                cons[(j, c)] = (rid, n, slot, hdr[H_RING] + (rid * Dd + slot) * WS_REC, hdr[H_CNT] + rid * CNTB, n + 1)
+                slot_seq.setdefault((rid, slot), []).append(n)
+    for (j, c), v in insm.items():
+        if v != 1 or (j, c) in cons:
+            err.append(f"(cta {j}, position {c}) prepped {v} x in-SM{' and from the ring' if (j, c) in cons else ''}")
+    every = set(holds)
+    if set(insm) | set(cons) != every:
+        miss = sorted(every - set(insm) - set(cons))[:5]
+        err.append(f"positions never prepped: {miss}")
+    if set(prod) != set(cons):
+        err.append(f"produced != consumed: missing {sorted(set(cons) - set(prod))[:5]}, extra {sorted(set(prod) - set(cons))[:5]}")
+    for key in set(prod) & set(cons):
+        if prod[key] != cons[key]:
+            err.append(f"{key}: producer {prod[key]} != consumer {cons[key]}")
+    for (rid, slot), ns in slot_seq.items():
+        ns = sorted(ns)
+        if any(b - a != Dd for a, b in zip(ns, ns[1:])):
+            err.append(f"ring {rid} slot {slot}: records {ns[:6]} do not step by D = {Dd}")
+    if prod:
+        if min(v[3] for v in prod.values()) < lay["ring"] or max(v[3] for v in prod.values()) + WS_REC > ring_hi:
+            err.append("ring record outside the ring area")
+        if max(v[4] for v in prod.values()) + CNTB > lay["ring"]:
+            err.append("counters overlap the ring")
+        rid_cta = {}
+        for (j, c), v in prod.items():
+            rid_cta.setdefault(v[0], set()).add(j)
+        if any(len(x) > 1 for x in rid_cta.values()):
+            err.append("a ring shared by two chain CTAs")
+    if max((v[1] for v in cons.values()), default=0) < 0:
+        err.append("negative served index")
+    if P.get("rah"):
+        # pkh4 PKH-RAH: the RAH loader / fused-prep agreement and the U ring
+        if mask != (1 << NST) - 1:
+            err.append(f"RAH: mask {mask} != 31")
+        if "u" not in lay or hdr[H_U] != lay["u"]:
+            err.append(f"RAH: header H_U {hdr[H_U]} != the layout's U ring {lay.get('u')}")
+        fz_of = {}
+        for (j, c) in insm:
+            fz_of.setdefault(j, set()).add(c)
+        for j in range(m):
+            pcs = pieces_of[j]
+            if pcs[0][1] < NST * W:
+                err.append(f"RAH: cta {j} first piece {pcs[0][1]} chunks < 5 J0 {NST * W}")
+            if loader == "piece":
+                ldr = {b + t for (b, n) in pcs for t in range(min(n, NST * W))}
+            else:
+                ldr = {pcs[0][0] + t for t in range(min(pcs[0][1], NST * W))}
+            if ldr != fz_of.get(j, set()):
+                err.append(f"RAH: cta {j} loader in-SM {sorted(ldr)[:8]} != fused in-SM {sorted(fz_of.get(j, set()))[:8]}")
+        u_lo, u_hi = lay.get("u", 0), lay["total"]
+        for key, v in list(prod.items()) + list(cons.items()):
+            ua = hdr[H_U] + (v[0] * Dd + v[2]) * U_BYTES
+            if ua < u_lo or ua + U_BYTES > u_hi:
+                err.append(f"RAH: {key} u tile {ua} outside the U ring [{u_lo}, {u_hi})")
+                break
+    if Dd > D_MAX or Dd > WR_MAX:
+        err.append(f"D {Dd} > {min(D_MAX, WR_MAX)}")
+    per_srv = {}
+    for s in range(m, sm):
+        per_srv[s] = sum(P["sptn"][u] // C for u in range(hdr[H_POFF + s], hdr[H_POFF + s + 1]))
+    return dict(ok=not err, errors=err[:20], produced=len(prod), consumed=len(cons), insm=len(insm), positions=len(every),
+                srv_min=min(per_srv.values(), default=0), srv_max=max(per_srv.values(), default=0))
+
+
+def acyclic_packed(P, reverse_servers=False):
+    """deadlock check of a PKH plan: the event graph is a DAG (Kahn).  Every wait is a monotone conjunction of earlier events and all
+    sm CTAs are co-resident (grid = SM count, one CTA per SM), so acyclic <=> no reachable deadlock under any timing.
+      server s, its position p (units in order), stage p mod 5, dumper warp MAP32_ORDER[p mod 5]:
+        prep(p)  <- dump(p - 5)                                  (RFREE / SFREE from the dumper)
+        dump(p)  <- prep(p); the consumer's load of record n - D of the same ring (EA: cons[slot] >= n - D + 1);
+                    the previous position of the same dumper warp
+      chain CTA j, position c (CTA-cumulative):
+        load(c)  <- proc(c - 5) (stage free); a served ring position also <- dump(its server position)
+        proc(c)  <- load(c), proc(c - 1)
+    reverse_servers: the negative control (each server walks its units backwards -> a cycle)."""
+    hdr, m = P["hdr"], P["nch"]
+    Dd, GI, RM, RI, W, mask = hdr[H_WR], hdr[H_GI], hdr[H_RM], hdr[H_RI], hdr[H_WARM], P["mask"]
+    sm = m + P["nsrv"]
+    deps, who, pos_of = {}, {}, {}
+    for j in range(m):
+        for i in range(NST):
+            if (mask >> i) & 1:
+                for r in range(W, (hdr[H_PKN + j] - i + NST - 1) // NST):
+                    pos_of[(j * NST + i * GI, (r - W) * RM + i * RI)] = (j, i + NST * r)
+    for s in range(m, sm):
+        us = list(range(hdr[H_POFF + s], hdr[H_POFF + s + 1]))
+        if reverse_servers:
+            us = us[::-1]
+        pos = [(P["sdst"][u], P["ssrc"][u] + ci) for u in us for ci in range(P["sptn"][u] // C)]
+        lastw = {}
+        for p, (j, c) in enumerate(pos):
+            who[(j, c)] = ("dump", s, p)
+            deps[("prep", s, p)] = [("dump", s, p - NST)] if p >= NST else []
+            rec, i = c // NST, c % NST
+            n = (rec - W) * RM + i * RI
+            prv = pos_of.get((j * NST + i * GI, n - Dd))
+            w = MAP32_ORDER[p % NST]
+            deps[("dump", s, p)] = [("prep", s, p)] + ([("load",) + prv] if prv else []) + \
+                ([("dump", s, lastw[w])] if w in lastw else [])
+            lastw[w] = p
+    for j in range(m):
+        for c in range(hdr[H_PKN + j]):
+            deps[("load", j, c)] = ([("proc", j, c - NST)] if c >= NST else []) + ([who[(j, c)]] if (j, c) in who else [])
+            deps[("proc", j, c)] = [("load", j, c)] + ([("proc", j, c - 1)] if c else [])
+    indeg = {n: 0 for n in deps}
+    out = {n: [] for n in deps}
+    for n, ds in deps.items():
+        for d in ds:
+            if d not in deps:
+                return dict(ok=False, why=f"missing node {d}", nodes=len(deps), done=0)
+            indeg[n] += 1
+            out[d].append(n)
+    q = [n for n, k in indeg.items() if k == 0]
+    seen = 0
+    while q:
+        n = q.pop()
+        seen += 1
+        for o in out[n]:
+            indeg[o] -= 1
+            if indeg[o] == 0:
+                q.append(o)
+    return dict(ok=seen == len(deps), nodes=len(deps), done=seen)
+
 if __name__ == "__main__":
     import sys
     bad = 0

@@ -1,5 +1,6 @@
 """Rebuild the raw-CUDA cubins in kda_b200/cubin from kda_b200/csrc (the repo ships the cubins the scoreboard runs loaded).
-  python tools/build_cubins.py [--arch sm_100a,sm_120a] [--check]     (--check: build into a temp dir and compare with the shipped ones)
+  python tools/build_cubins.py [--arch sm_100a,sm_120a] [--check] [--only cpx_corr]   (--check: build into a temp dir and compare with
+  the shipped ones; --only: cubin name prefixes)
 nvcc: $CP_NVCC or /usr/local/cuda-13.0/bin/nvcc.  The two cp38 cubins (CP-H v0, an ablation-only world) were built with CUDA 12.8:
 $CP_NVCC_12_8 or /usr/local/cuda-12.8/bin/nvcc reproduces them to the same SASS.  Without a 12.8 nvcc they are built with CUDA 13.0,
 which differs only in integer / control instructions (address arithmetic, branch sync: 1-7 % fewer); the MMA, memory, conversion and
@@ -30,6 +31,9 @@ TAGS = {"sm_100a": ("n2s1x0", "n2s3x0"), "sm_120a": ("n1s1x0",)}
 def jobs(arch):
     yield f"r5a_corr_{arch}.cubin", [SRC / "r5a_corr.cu"], LINE, []
     yield f"cp2_corr_{arch}.cubin", [SRC / "cp2_corr.cu"], LINE, []
+    yield f"cpx_corr_{arch}.cubin", [SRC / "cpx_corr.cu"], LINE, []       # CORR_KERNEL.md (12-06): the TMA correction over a segment table
+    # CORR_KERNEL.md section 6 (12-06): the full cp2x back end of the cp2SJ world, on cpx_corr.cu's helpers (its kernels left out)
+    yield f"cp2x_corr_{arch}.cubin", [SRC / "cpx_corr.cu", SRC / "cp2x_corr.cu"], LINE, ["-DCPX_NO_KERNELS=1"]
     yield f"ph_prep_{arch}.cubin", [SRC / "ph_prep.cu"], [], []
     yield f"ph_prep_u_{arch}.cubin", [SRC / "ph_prep_u.cu"], [], []
     for t in TAGS[arch]:
@@ -77,10 +81,12 @@ def work_counts(path):
     return out
 
 
-def build(arch, out):
+def build(arch, out, only=None):
     res = {}
     STAGE.mkdir(parents=True, exist_ok=True)
     for name, srcs, extra, defs in jobs(arch):
+        if only and not any(name.startswith(o) for o in only):
+            continue
         if not pathlib.Path(nvcc_of(name)).exists():
             res[name] = None
             continue
@@ -102,11 +108,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--arch", default="sm_100a,sm_120a")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--only", default="", help="comma list of cubin name prefixes (e.g. cpx_corr): build / check only those")
     a = ap.parse_args()
+    only = [o for o in a.only.split(",") if o]
     for arch in a.arch.split(","):
         if a.check:
             with tempfile.TemporaryDirectory() as d:
-                for name, sha in build(arch, pathlib.Path(d)).items():
+                for name, sha in build(arch, pathlib.Path(d), only).items():
                     if sha is None:
                         print(f"{name}: SKIPPED (no {nvcc_of(name)})")
                         continue
@@ -123,5 +131,5 @@ if __name__ == "__main__":
                     else:
                         print(f"{name}: DIFFERENT SASS")
         else:
-            for name, sha in build(arch, OUT).items():
+            for name, sha in build(arch, OUT, only).items():
                 print(name, sha[:16] if sha else f"SKIPPED (no {nvcc_of(name)})")

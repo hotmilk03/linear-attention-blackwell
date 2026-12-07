@@ -92,8 +92,8 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 | folder | role | files |
 |---|---|---|
 | `kda_b200/` | the package: the public API, the six call paths ("worlds"), the arm / route / lever tables | `api.py` (`kda_prefill`, `make_call`); `route.py` (route: one persistent launch through `flashinfer.recurrent_kda` with the forward module swapped; pad: H padded to a multiple of 8); `cp.py` (CP: N pieces of one sequence, `fwd_cp` + back end); `ph.py` (PH: pieces as heads for H ≤ 4); `cph.py` (CP-H v1: HF layout + tensor-core compose / correct; cph0 = CP-H v0: the folded layout of 2N − 1 head blocks + compose + folded correction); `corr.py` (the r5a / cp2 back ends via ctypes); `arms.py` + `arms.json` (every routed arm and every ablation-ladder arm: world, full knob dict, hybrid settings; `with_levers`); `levers.json` (the named levers of the ablation ladders as knob-bit / field edits); `routes.json` ((H, T) → arm, with the scoreboard ratio); `routes_old.json` ((lens, H, h0) → arm, part 2); `batch.py` (the batch router for B > 1); `jit.py` (CuTe-DSL build hook run / precompile / check, B200 spoof, precompiled-cache pack / install); `_drv.py` (CUDA driver, arch, cubin dir) |
-| `kda_b200/persistent/` | the persistent kernel generator, used by every part-1 arm except the two CP-H cells, and by the part-2 RA arms | `kernel.py` (CuTe DSL kernel; the knob bits are documented where they are read); `forward.py` (host side: knobs, plans, hybrid servers / record ring, `fwd` / `fwd_cp`; its header lists which change added which knob bit); `hyplan.py`, `hyplan32.py`, `s4plan.py` (schedule planners) |
-| `kda_b200/persistent_cph/` | **the old generator line**: the CP-H arms, the part-2 k8-family arms and the chain-tuning steps of the ablation ladders (see below) | same files as `persistent/` |
+| `kda_b200/persistent/` | the persistent kernel generator: every routed arm (part 1 and part 2) runs on it | `gen/` (`kernel.tmpl` + `prep_copy.tmpl` + `emit.py`: kernel.py is generated from them); `kernel.py` (CuTe DSL kernel; the knob bits are documented where they are read); `forward.py` (host side: knobs, plans, hybrid servers / record ring, `fwd` / `fwd_cp`; its header lists which change added which knob bit); `hyplan.py`, `hyplan32.py`, `s4plan.py` (schedule planners) |
+| `kda_b200/persistent_cph/` | **the old generator line, frozen** (never routed, loaded lazily): the CP-H worlds (P41_), the `<key>@cph` comparison aliases and the CP-H steps of the ablation ladders (see below) | `forward.py`, `kernel.py` (not generated), planners |
 | `kda_b200/csrc/` | raw-CUDA kernels of the CP / PH / CP-H paths | `r5a_corr.cu` (N-piece compose + correct, fused2 / fused3), `cp2_corr.cu` (N = 2 correction), `ph_prep.cu` / `ph_prep_u.cu` (PH input gather, equal / unequal pieces), `cp_kernels2.cu` + `cp21_new.cu` (CP-H compose / correct); `cp_kernels38.cu` (`cp_kernels2.cu` + `cp_correct3f`, the folded correction of CP-H v0) |
 | `kda_b200/cubin/` | prebuilt cubins of `csrc/` for sm_100a (B200) and sm_120a (RTX 5090 dry runs) | 16 `.cubin`; `tools/build_cubins.py --check` rebuilds them to identical SASS (the two ablation-only `cp38_*` were built with CUDA 12.8: set `CP_NVCC_12_8` to reproduce them to the same SASS; CUDA 13 differs only in integer / control instructions) |
 | `bench/` | the B200 scoreboard runner, the ablation ladders and their inputs | `run.py` (time with a CUDA graph, FP64 precision, output digest; `prec_match` vs the reference); `ablation.py` (the ablation ladders: every step timed in the same rotated rounds, FP64 precision vs k8, SM clock, Δ prev / Δ base / × SOTA table); `ladders.json` (the rows and their steps, each step's levers); `ablation_reference.json` (the old measured numbers of every step, with their source rounds); `inputs.py` (seeded inputs); `data/kimi48_gate_L5_L17.npz` (Kimi-Linear-48B layer-5 gate parameters); `reference_prec.json` (FP64 o_max / s_max of each routed cell); `sota_run.py` (the SOTA side: times, precision, same-box ratio); `sota_reference.json` (every SOTA arm's scoreboard time per cell); `scoreboard_old.json` (part 2 of RESULTS.md) |
@@ -106,20 +106,18 @@ python bench/run.py --cache kda_b200_cache.tgz --out run.jsonl                  
 | `NOTES.md` | what was measured, what is closed, what is open | ceiling table, closed levers with numbers, open candidates, measurement rules |
 | `profiles/` | profiling summaries behind NOTES.md (chain-leg traces, ablation ladder, ncu per stage, prep census and op prices) and how to re-measure | text and CSV only; no raw `.ncu-rep` |
 
-## The old CP-H generator (`persistent_cph`)
+## The old CP-H generator (`persistent_cph`): frozen
 
 `persistent_cph` is an older version of the generator, from before the RA / lz / server-ring changes in `persistent`, plus the CP-H
-layout knob P41_ (bit 3 = DEDUP, the ladder step `cph:v1d_x4mq1_w2@4`; compiled out when off). Its routed arms run the k8 chain step. At P41_ = 0 it is also the generator of the part-2 rows' k8-family arms
-(k8, k8bet, k8dhs and the WS hybrids `x?…q1_w?`, `x4m_w?`: `"module": "persistent_cph"` in `arms.json`); the part-2 RA arms
-(`rahWTME_*`) run on `persistent`. Its CP-H arm is faster on two part-1 cells:
-
-| cell | CP-H (`persistent_cph`) | best arm on `persistent` (ph) | gain |
-|---|---|---|---|
-| H4, T 2048 | 41.1 µs | 43.2 µs | −4.9 % |
-| H4, T 4096 | 51.4 µs | 53.4 µs | −3.8 % |
-
-The numbers come from the scoreboard, measured on the same box. Everywhere else, including H4 ≥ 8K and H1 / H2 at 2K–4K, the ph / cp / route
-arms on `persistent` are the routed ones. Porting P41_ (the CP-H layout) onto `persistent` would retire this directory.
+layout knob word P41_ (CPMAP-SF / CPMAP-HF, O16, DEDUP = bit 3: the CP-H worlds' load-balancing levers). Since 12-06 it is **frozen and
+never routed**:
+- No routed cell, router return or default path uses it (`tests/test_router_arms.py` section 3). The two H4 cells it used to win
+  (2K / 4K) run PH + the cpx correction on `persistent` (0.971 / 0.937 x the CP-H route on the same B200 box, bitwise, FP64 identical);
+  routes.json keeps the old arm as `spec_cph`.
+- It is loaded lazily: only a cph / cph0 world arm or a `<key>@cph` alias imports it (`jit.generator`; `tests/test_no_cph_import.py`).
+  The `<key>@cph` aliases keep the old entries of the 35 arms that moved to `persistent` (same cubins: `tests/xmod.py`), for comparison.
+- It stays because P41_ exists only here (every load-balancing lever stays a switchable knob). Retiring it to `old/` waits for a P41_
+  port into `persistent` (U2b-A). No new levers go here.
 
 ## Knobs: trying another design point
 
@@ -247,6 +245,10 @@ python tests/test_profiling.py                          # trace / ncu parsers vs
 python tools/build_cubins.py --check                    # same SASS; the 2 cp38 cubins: same SASS only with CP_NVCC_12_8=<CUDA 12.8 nvcc>,
                                                         # else 'integer/control-only SASS difference' (same MMA / memory / conversion counts)
 python tests/test_batch.py                              # the B > 1 router, decision by decision (no GPU)
+python tests/test_router_arms.py                        # every routed name is an arms.json key; none on persistent_cph (no GPU)
+python tests/test_u4_template.py                        # persistent/kernel.py == gen/emit.py output (no GPU)
+python tests/test_portability.py                        # the Contributing rules' cheap checks (no GPU, < 1 s)
+python tests/test_no_cph_import.py                      # the default paths never import persistent_cph (routed / plugin parts: CUDA)
 CUTE_DSL_ARCH=sm_100a python tests/unaligned.py       # lengths not a multiple of 64 -> k8bet, built + launched at H 8-96 (dry mode)
 ```
 
@@ -268,6 +270,59 @@ CUTE_DSL_ARCH=sm_100a python tests/unaligned.py       # lengths not a multiple o
   - 39/39 prec_match, 0 compile misses;
   - output digests stable over 300 graph replays;
   - time 0.98–1.05 of `routes.json` (ratio × SOTA µs), median 1.00.
+
+## Contributing: the portability rules
+
+One generator, one knob bit per lever, knob off = identical SASS. These rules come from merging two generator lines into one
+(ksc/plan/unify/UNIFY_PLAN.md, U0-U5); `tests/test_portability.py` checks the cheap parts.
+
+**One generator.** `kda_b200/persistent` is the only place for new levers. `persistent/kernel.py` is generated: edit
+`persistent/gen/kernel.tmpl` (the kernel outside the prep loop) or `persistent/gen/prep_copy.tmpl` (ONE body of the prep loop, emitted
+three times: SRG 0, SRG 1 server CTA, SRG 1 chain CTA), then `python kda_b200/persistent/gen/emit.py`. Per-copy differences are `#@if
+<param>` blocks on the emit parameters (`gen/emit.py` COPIES), never a hand edit of one copy. `python kda_b200/persistent/gen/emit.py
+--where <kernel.py line>` maps a kernel.py line back to its template line. `tests/test_u4_template.py` fails if kernel.py is not the
+emitted text. `persistent_cph` is frozen (section above); a copy of prep code anywhere else under `kda_b200/` fails
+`tests/test_portability.py`.
+
+**A lever is one knob bit.** Reserve it first: append a line to `ksc/plan/KNOB_RESERVATIONS.md` (shared plan dir) under
+`flock ksc/plan/.knob.lock -c '...'`, never rewriting another session's line. Decode it once in the template (`P<n>_` word, with an
+`assert` on the legal mask), host side in `persistent/forward.py` (the KNOBS word; its header lists which change added which bit).
+Default off. Edit shared template sites (a helper in kernel.tmpl, one site in prep_copy.tmpl), not each copy.
+
+**Knob off => SASS identical for every routed arm.** Before committing a template / forward.py change, on an RTX 5090 with a spoofed
+B200 (`CUTE_DSL_ARCH=sm_100a`; compile only, no B200):
+- build the base and the new tree: `tools/precompile.py <stage> <out.tgz> --cells=all` (routes + routes_old), `--cells=abl`
+  (bench/ladders.json), `--cells=abl --ladders=bench/lk8.json` / `bench/axes.json`, and `e2e/gdn_precompile.py <stage> <out.tgz>
+  --backends ours,ours:sg,ours:sgs,ours:ko,ours:koL`;
+- compare kernel by kernel: embedded sm_100a cubins byte-identical (sha256) and normalised SASS identical, same build lines (the gate
+  compare scripts live in the shared results dir: results/u4/gates/gate_cmp.py, results/int/tools/gate_cmp_int.py);
+  `tests/compare.py cubins <all.tgz>` against `tests/ref/cubins.json` (and `_old` / `_abl`); `tools/sass_gate.py` for per-kernel SASS,
+  spills and lever pairs;
+- launch logs: `tests/launches.py` + `tests/compare.py launches` for the five groups (Checks above);
+- `tests/xmod.py build / cmp / pp`: the `@cph` aliases vs their `persistent` arms (cubins, launch logs) and the DSL preprocess time.
+A deliberate change regenerates the references in its own commit, naming the cells.
+
+**Every lever ships** a host / planner test (`tests/test_<lever>.py` or a section of an existing one), an arms.json entry, a levers.json
+entry (bits per generator, or a value / field lever) and a ladder or bench row step that toggles it, so `bench/ablation.py` can switch
+it; `tests/test_levers.py` rebuilds every single-lever ladder step, `tests/test_portability.py` checks that every lever names real knob
+words and is toggled by some row.
+
+**CuTe-DSL hygiene.** No new names bound inside `cutlass.const_expr` branches of the hot loops (reuse names: the preprocessor otherwise
+blows up to tens of GB and minutes); long boolean asserts as `assert all((...))`; check the DSL preprocess time before a full compile:
+`python tests/xmod.py pp 6.0` (about 3-5 s today, budget 6 s).
+
+**Routing changes** live in `kda_b200/batch.py` / `routes.json` / `routes_old.json` / `arms.json`, in their own small commits that cite
+the evidence (results/<round>/). A default goes on only where a B200 box measured it; scope it with an explicit switch (e.g.
+`batch.PKH_RA_H = (8, 16, 24)` with env `KDA_PKH_RA_H` / `KDA_PKH_RA`), and keep the reference checks of older routers running with the
+switch off (`KDA_PKH=0`, `KDA_PKH_RA=0`): `tests/test_batch.py`, `tests/test_pkh_router.py`, `tests/test_router_arms.py`.
+
+**Cache keys.** `jit.source_shas` and the JIT key files are each generator's `forward.py` + `kernel.py`: editing either invalidates every
+precompiled box tarball (`jit.cache_install` refuses it: "sources differ") and every compiled kernel. Batch such edits; host files
+(`cph.py`, `corr.py`, `ph*.py`, `route.py`, `cp.py`, `api.py`, `arms.json`, ...) are not cache keys.
+
+**Box rules.** Before any rental: the box script's dry rehearsal on the 5090 with the exact cache (`*_MODE=dry` / `DRY=1`: 0 compile
+misses, no hang), the bundle check (results/pkh4/gates/bundle_check.py style: every bundle path exists, the cache's manifest sources equal
+the bundled tree's), a written PREREG with predictions and a cost cap (one box < $1 unless the user says otherwise).
 
 ## Licenses
 

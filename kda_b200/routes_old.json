@@ -1,5 +1,5 @@
 {
- "note": "B > 1 batches (lens, cu_seqlens) and B = 1 rows outside routes.json (H 48-96, h0 absent): the routed arm of each measured row of the 11-22 scoreboard (bench/scoreboard_wide.json).  h0: random = a state tensor of 0.1 randn, zero = all rows 0, mixed = rows 1.. zero, absent = no initial state.  ours_us_1122 / sota_us / ratio_1122: that scoreboard, same box per row.",
+ "note": "B > 1 batches (lens, cu_seqlens) and B = 1 rows outside routes.json (H 48-96, h0 absent): the routed arm of each measured row of the 11-22 scoreboard (bench/scoreboard_wide.json).  h0: random = a state tensor of 0.1 randn, zero = all rows 0, mixed = rows 1.. zero, absent = no initial state.  ours_us_1122 / sota_us / ratio_1122: that scoreboard, same box per row.  12-05: the two h0-absent rows (8192:8, 32768:16) moved to today's h0 routes (axes1 group E, -9 % / -19 %); spec_1122 keeps the old arm.",
  "cells": [
   {
    "lens": [
@@ -173,11 +173,14 @@
    ],
    "H": 8,
    "h0": "absent",
-   "spec": "cph:v1a_x4mq1_w2@4",
+   "spec": "sf:4:onF:p3x",
    "ours_us_1122": 100.41,
    "sota": "frost",
    "sota_us": 123.55,
-   "ratio_1122": 0.8127
+   "ratio_1122": 0.8127,
+   "spec_1122": "cph:v1a_x4mq1_w2@4",
+   "ours_us_1205": 90.0,
+   "note_1205": "12-05 axes1 (results/axes1, same box, same rounds): today's h0 route on no initial state 90.0 us vs the 11-22 arm cph:v1a_x4mq1_w2@4 99.0 us (0.909); ratio_1122 / sota_us stay the 11-22 scoreboard's"
   },
   {
    "lens": [
@@ -696,11 +699,14 @@
    ],
    "H": 16,
    "h0": "absent",
-   "spec": "cph:v1a_x5mnq1_w2@2",
+   "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
    "ours_us_1122": 569.4,
    "sota": "frost",
    "sota_us": 655.61,
-   "ratio_1122": 0.8685
+   "ratio_1122": 0.8685,
+   "spec_1122": "cph:v1a_x5mnq1_w2@2",
+   "ours_us_1205": 391.2,
+   "note_1205": "12-05 axes1 (results/axes1, same box, same rounds): today's h0 route on no initial state 391.2 us vs the 11-22 arm cph:v1a_x5mnq1_w2@2 482.9 us (0.810); ratio_1122 / sota_us stay the 11-22 scoreboard's"
   }
  ]
 }

@@ -2,6 +2,9 @@
   python bench/ablation.py [--rows 1x8192:32,1x8192:8] [--cache a.tgz,b.tgz] [--out abl.jsonl] [--sota sota.jsonl ...] [--no-prec]
   python bench/ablation.py --sota-only [--k32 | --sota-arm tirx] [--rows ..] --out sota_abl.jsonl   # the rows' SOTA arms alone (tirx: its own env)
   CUTE_DSL_ARCH=sm_100a python bench/ablation.py --dry [--rows ..]                    # flow smoke on any GPU (numbers meaningless)
+  python bench/ablation.py --ladders bench/axes.json --no-sota --no-prec --vs-den ...  # another row file (the 3-axis sweep), cheap check
+Specs may carry levers: "<arms.json key>|f=4" (bench/specs.py).  --vs-den: each arm's output / final state vs the denominator's (max abs
+difference / max abs, no FP64 reference) -- a wrong-arm guard for sweeps.
 Per row: the denominator (k8; the padded x4mq1_w2 on H4), every step, and ctrl (a second instance of the baseline arm) are built in
 ladder order on the same inputs (bench/inputs.py, seeded), each call captured as one CUDA graph (as bench/run.py).  ROUNDS rounds; in
 round i the arm order is rotated by i; in each round every arm runs REPS back-to-back replays between two events; time = the per-call
@@ -22,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "bench"))
 sys.path.insert(0, str(ROOT / "tests"))
 import torch  # noqa: E402
+import specs as SPECS  # noqa: E402
 
 ROUNDS, REPS = 15, 20
 LADDERS = json.loads((ROOT / "bench" / "ladders.json").read_text())["rows"]
@@ -115,6 +119,10 @@ def table(row, recs, ref):
     for r in recs:
         p = r.get("prec_vs_den") or {}
         pr = " / ".join(f"{p[k]:.3f}" for k in ("o_med", "o_max", "s_med", "s_max") if p.get(k) is not None)
+        if r.get("vs_den"):
+            pr += f"vs den o {r['vs_den']['o']:.1e} s {r['vs_den']['s'] if r['vs_den']['s'] is None else format(r['vs_den']['s'], '.1e')}"
+        if r.get("error"):
+            pr += f"ERROR {r['error'][:80]}"
         lev = ", ".join(f"{k}={v}" if not isinstance(v, bool) else (k if v else f"{k} off") for k, v in r["levers"].items())
         lev += "" if r["single"] else " (jump)"
         o = old.get(r["spec"], {}).get("us")
@@ -135,6 +143,7 @@ def run_row(row, a, S, clock, sota_us, REF, kda_b200, AR, jit, IN, ref):
     items = [("den", row["denominator"], None)] + [(f"step{i}", s["spec"], s) for i, s in enumerate(row["steps"])] + \
         [("ctrl", row["ctrl"], None)]
     built, recs = {}, {}
+    den_out = None
     for lab, spec, s in items:
         rec = dict(row=row["row"], H=H, T=T, label=lab, spec=spec)
         if s is not None:
@@ -142,12 +151,21 @@ def run_row(row, a, S, clock, sota_us, REF, kda_b200, AR, jit, IN, ref):
         t0 = time.time()
         try:
             n0 = len(jit.CACHE_EV)
-            c = kda_b200.make_call(*inp[:7], None if h0 == "absent" else st0, spec=spec, cu_seqlens=lens, h0=h0 != "absent")
+            c = kda_b200.make_call(*inp[:7], None if h0 == "absent" else st0, spec=SPECS.resolve(spec), cu_seqlens=lens,
+                                   h0=h0 != "absent")
             c()
             torch.cuda.synchronize()
             rec["compiled"] = sum(not e["hit"] for e in jit.CACHE_EV[n0:])
             if truth is not None:
                 rec["prec"] = REF.precision(torch, c.out, c.st, truth)
+            if a.vs_den:
+                if lab == "den":
+                    den_out = (c.out.float().clone(), None if c.st is None else c.st.float().clone())
+                elif den_out is not None:
+                    o = (c.out.float() - den_out[0]).abs().max() / den_out[0].abs().max().clamp_min(1e-30)
+                    st = None if c.st is None or den_out[1] is None else \
+                        float((c.st.float() - den_out[1]).abs().max() / den_out[1].abs().max().clamp_min(1e-30))
+                    rec["vs_den"] = dict(o=float(o), s=st)
             built[lab] = (c, capture(c, S))
         except Exception as ex:  # noqa: BLE001
             rec["error"] = f"{type(ex).__name__}: {ex}"[:300]
@@ -222,8 +240,10 @@ def sota_only(a, S, rows):
 
 
 def main():
-    global ROUNDS, REPS
+    global ROUNDS, REPS, LADDERS
     ap = argparse.ArgumentParser()
+    ap.add_argument("--ladders", default=None, help="row file in ladders.json form (default bench/ladders.json; e.g. bench/axes.json)")
+    ap.add_argument("--vs-den", action="store_true", help="each arm's output / state vs the denominator's (no FP64 reference)")
     ap.add_argument("--rows", default=None, help="comma list of ladders.json row ids (default: all)")
     ap.add_argument("--cache", default=None, help="comma list of precompiled cache tarballs to install first")
     ap.add_argument("--out", default=None)
@@ -240,6 +260,8 @@ def main():
     ap.add_argument("--deadline", type=float, default=None, help="epoch seconds: start no new row after it")
     a = ap.parse_args()
     ROUNDS, REPS = a.rounds, a.reps
+    if a.ladders:
+        LADDERS = json.loads(pathlib.Path(a.ladders).read_text())["rows"]
     want = a.rows.split(",") if a.rows else None
     rows = [r for r in LADDERS if not want or r["row"] in want]
     assert not want or len(rows) == len(want), f"unknown rows: {set(want) - {r['row'] for r in rows}}"

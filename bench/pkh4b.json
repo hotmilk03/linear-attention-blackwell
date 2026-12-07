@@ -1,0 +1,277 @@
+{
+ "note": "pkh4b (prepared 12-06, NOT enqueued; main registers, the user approves): PKH-RAH on the H not yet measured -- H24 (Kimi/AFM chunked-prefill rows that flip with KDA_PKH_RA_H=24) and H8 (the most-flipped aligned census rows, one per 'from' class x5mn / RA / PKH-WS (2)); per row today's route (the pkh4 router with PKH-RAH off), PKH-WS, the unpacked rahWTME_x5mnq1_w3 (bitwise reference; cp16b:24 has 144 chains: its RA arm falls back to k8 -> FP64 decides there), PKH-RAH at the model's m + one neighbour; k8 + FP64 on cp8a:24 / cp16b:24 / r12:8. ADOPT per H: >= 2 rows of that H <= 0.97 x route with gates clean -> PKH_RA_H += H. PREREG results/pkh4/PREREG_PKH4A.md \u00a712; runner e2e/remote_pkh4.sh PKH4_BOX=pkh4b.",
+ "round": "pkh4b",
+ "ra_ref": "route:rahWTME_x5mnq1_w3",
+ "adopt": {
+  "by_h": {
+   "24": [
+    "a2:24",
+    "cp8a:24",
+    "cp3:24",
+    "cp16b:24",
+    "cp8c:24",
+    "cp16c:24"
+   ],
+   "8": [
+    "r12:8",
+    "r179:8",
+    "r205:8",
+    "r207:8"
+   ]
+  },
+  "need": 2,
+  "ratio": 0.97
+ },
+ "rows": [
+  {
+   "row": "a2:24",
+   "lens": [
+    12288,
+    2048,
+    1024,
+    1024
+   ],
+   "H": 24,
+   "h0": "mixed",
+   "role": "decide",
+   "fp64": false,
+   "arms": [
+    "route:pkh40_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3"
+   ],
+   "note": "Kimi A2 16K at H24 (AFM H20 padded); route PKH-WS pkh40 (model 314.1); PKH-RAH m36 0.933 / m32 0.992"
+  },
+  {
+   "row": "cp8a:24",
+   "lens": [
+    6144,
+    1024,
+    512,
+    256,
+    256
+   ],
+   "H": 24,
+   "h0": "mixed",
+   "role": "decide",
+   "fp64": true,
+   "arms": [
+    "route:k8",
+    "route:pkh40_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3"
+   ],
+   "note": "8K step at H24; route pkh40 (164.4; pkh2 measured 166.8); m36 0.944 / m32 0.973; k8 + FP64"
+  },
+  {
+   "row": "cp3:24",
+   "lens": [
+    6144,
+    1024,
+    1024
+   ],
+   "H": 24,
+   "h0": "mixed",
+   "role": "decide",
+   "fp64": false,
+   "arms": [
+    "route:pkh40_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3"
+   ],
+   "note": "8K step B3 at H24; route pkh40 (164.0); m36 0.942 / m32 1.016"
+  },
+  {
+   "row": "cp16b:24",
+   "lens": [
+    12288,
+    2048,
+    1024,
+    512,
+    256,
+    256
+   ],
+   "H": 24,
+   "h0": "mixed",
+   "role": "decide",
+   "fp64": true,
+   "arms": [
+    "route:k8",
+    "route:pkh40_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3"
+   ],
+   "note": "16K step at H24, 144 chains: the unpacked RA arm cannot route (servers < 16) -> its k8 fallback; bitwise_vs_ra n/a, FP64 gates the PKH-RAH arms (k8 + FP64); route pkh40 (314.5); m36 0.935 / m32 0.969"
+  },
+  {
+   "row": "cp8c:24",
+   "lens": [
+    7168,
+    512,
+    256,
+    256
+   ],
+   "H": 24,
+   "h0": "mixed",
+   "role": "decide",
+   "fp64": false,
+   "arms": [
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "8K step: 7K chunk + 3 prompts at H24; route pkh32 (186.2); m32 0.927 / m36 0.938"
+  },
+  {
+   "row": "cp16c:24",
+   "lens": [
+    14336,
+    1024,
+    512,
+    512
+   ],
+   "H": 24,
+   "h0": "mixed",
+   "role": "decide",
+   "fp64": false,
+   "arms": [
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh32_rahWTME_x5mnq1_w3",
+    "route:pkh36_rahWTME_x5mnq1_w3"
+   ],
+   "note": "16K step: 14K chunk + 3 prompts at H24; route pkh32 (358.5); m32 0.918 / m36 0.929"
+  },
+  {
+   "row": "r12:8",
+   "lens": [
+    6144,
+    512,
+    2048,
+    1024,
+    1024,
+    512,
+    512,
+    1024,
+    2048
+   ],
+   "H": 8,
+   "h0": "random",
+   "role": "decide",
+   "fp64": true,
+   "arms": [
+    "route:k8",
+    "route:x5mnq1_w2",
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3",
+    "route:pkh28_rahWTME_x5mnq1_w3"
+   ],
+   "note": "census batchref:random12 at H8 (72 chains), from x5mn: route x5mnq1_w2 (167.2); PKH-WS pkh32 0.962; m24 0.890 / m28 0.891; k8 + FP64"
+  },
+  {
+   "row": "r179:8",
+   "lens": [
+    16384,
+    2048,
+    1024,
+    1024,
+    2048,
+    1024,
+    1024,
+    512,
+    1024
+   ],
+   "H": 8,
+   "h0": "random",
+   "role": "decide",
+   "fp64": false,
+   "arms": [
+    "route:rahWTME_x5mnq1_w2",
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh16_rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3"
+   ],
+   "note": "census batchref:random179 at H8 (72 chains), from RA: route rahWTME_x5mnq1_w2 (403.8); m16 0.913 / m20 0.914"
+  },
+  {
+   "row": "r205:8",
+   "lens": [
+    16384,
+    1024,
+    2048,
+    2048,
+    2048,
+    512,
+    512,
+    2048,
+    1024,
+    1024,
+    512,
+    2048
+   ],
+   "H": 8,
+   "h0": "random",
+   "role": "decide",
+   "fp64": false,
+   "arms": [
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh16_rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3"
+   ],
+   "note": "census batchref:random205 at H8 (96 chains), from PKH-WS: route pkh32 (405.0); m16 0.910 / m20 0.913"
+  },
+  {
+   "row": "r207:8",
+   "lens": [
+    16384,
+    2048,
+    512,
+    1024,
+    1024,
+    512,
+    512,
+    1024,
+    512,
+    512,
+    512,
+    2048,
+    512,
+    2048,
+    2048
+   ],
+   "H": 8,
+   "h0": "random",
+   "role": "decide",
+   "fp64": false,
+   "arms": [
+    "route:pkh32_x5mnq1_w2",
+    "route:rahWTME_x5mnq1_w3",
+    "route:pkh20_rahWTME_x5mnq1_w3",
+    "route:pkh24_rahWTME_x5mnq1_w3"
+   ],
+   "note": "census batchref:random207 at H8 (120 chains), from PKH-WS: route pkh32 (405.1); m20 0.912 / m24 0.914"
+  },
+  {
+   "row": "ctrl1:16",
+   "lens": [
+    2048
+   ],
+   "H": 16,
+   "h0": "random",
+   "role": "ctrl",
+   "fp64": false,
+   "arms": [
+    "route:lzf5dx_rahWTME_x5rnq1_w4"
+   ],
+   "note": "box control (pkh4a1 52.7 / pkh4a2 53.0 / pkh3b 53.2 us)"
+  }
+ ]
+}

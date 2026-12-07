@@ -1,0 +1,258 @@
+{
+ "note": "CORR_KERNEL target 1 (12-06, ksc/plan/e2e/CORR_KERNEL.md; PREREG results/corrk/PREREG_CORRK.md): the PH back end back=cp2x / cp2x2 / cp2x4 (kda_b200/ph_cp2.py: cp_compose2 on the PH layout + the TMA correction cpx_s1x1 / s2x1 / s4x2, csrc/cpx_corr.cu) vs back=cp2 (fused3x n_comp 0) and the CP-H routes at H4 2K / 4K.  'rows' = ablation ladders (bench/ablation.py --ladders bench/corrk.json --no-sota --vs-den through e2e/remote_corrk.sh = remote_phc.sh with PHC_ROWS / PHC_TAG); 'prof' = per-node device times and full / pass / back graphs in the same rounds.  Persistent kernels = the phc cache's (no generator change).",
+ "rows": [
+  {
+   "row": "corrk A H4 2K",
+   "lens": [
+    2048
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2",
+   "ctrl": "cph:v1anf_x5rnq1_w3@4",
+   "group": "A",
+   "note": "CORR_KERNEL target 1: PH k8 N4 + cp_compose2 + cpx (back=cp2x / cp2x2 / cp2x4) vs CP-H N4 (route); PREREG_CORRK P1-P8",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "CP-H k8 N4 (route)",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,xh=1",
+     "step": "PH k8 N4 xh F2 (fused3, phc best 42.9)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "xh": 1,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5rnq1_w3@4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2",
+     "step": "back=cp2 (phc2 c: 43.7)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2"
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5rnq1_w3@4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x",
+     "step": "back=cp2x (cpx s1x1)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2x"
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x2",
+     "step": "back=cp2x2 (cpx s2x1)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2x2"
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x4",
+     "step": "back=cp2x4 (cpx s4x2)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2x4"
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=5,back=cp2x",
+     "step": "N5u dd back=cp2x",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 5,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2x",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x"
+    }
+   ]
+  },
+  {
+   "row": "corrk A H4 4K",
+   "lens": [
+    4096
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2",
+   "ctrl": "cph:v1anf_x5mnq1_w2@6",
+   "group": "A",
+   "note": "CORR_KERNEL target 1 at 4K vs CP-H N6 (route)",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "CP-H k8 N6 (route)",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2",
+     "step": "PH k8 N6u dd back=cp2 (phc2 c: 53.7)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2",
+      "u": true
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5mnq1_w2@6"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x",
+     "step": "back=cp2x (cpx s1x1, 2 / SM)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2x",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x2",
+     "step": "back=cp2x2 (cpx s2x1)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2x2",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x4",
+     "step": "back=cp2x4 (cpx s4x2, 1 / SM)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2x4",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,N=5,back=cp2x",
+     "step": "N5u back=cp2x",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 5,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2x",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x",
+     "step": "N4 dd0 back=cp2x",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2x"
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x"
+    }
+   ]
+  }
+ ],
+ "prof": [
+  {
+   "cell": "2K",
+   "T": 2048,
+   "H": 4,
+   "specs": [
+    "cph:v1anf_x5rnq1_w3@4",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x2",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x4"
+   ]
+  },
+  {
+   "cell": "4K",
+   "T": 4096,
+   "H": 4,
+   "specs": [
+    "cph:v1anf_x5mnq1_w2@6",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x2",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x4"
+   ]
+  }
+ ]
+}

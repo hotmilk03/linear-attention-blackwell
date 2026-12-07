@@ -20,7 +20,12 @@ def norm(x):
     x.pop("kernel", None)                                   # kernel cache keys hash the fork's knob list; cubins are compared by `cubins`
     if x["kind"] == "fwd":
         x["knobs"] = {k: v for k, v in x["knobs"].items() if v not in (0, None) or k in ("restore_tail",)}   # a knob a fork lacks == 0
+        if x["knobs"].get("p40") == 6144:            # U3: persistent_cph's RAH word (RA 11 + RAH 12; its kernel accepts no other RAH value)
+            x["knobs"]["p40"] = 2147485696           # == persistent's RAH (RA 11 + RAH 31): route:rah_x5rnq1_w3 moved, same cubin (tests/xmod.py)
         x["hy"] = dict(x["hy"])
+        for k, v in (("srv_cap", 0), ("si", False), ("ramp", 0)):    # U3: unset == the host's default (persistent reads HY.get(k, 0 / False);
+            if x["hy"].get(k) is None:                               # persistent_cph has no such options) -- an arm moved to persistent
+                x["hy"][k] = v                                       # writes them out explicitly
         if not (int(x["knobs"].get("p42", 0)) >> 77) & 1:          # piece bases are read only by PHU launches
             x["hy"].pop("ph_base", None)
             x["hy"].pop("ph_len", None)

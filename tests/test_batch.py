@@ -10,8 +10,9 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-for k in ("KDA_BRULE", "KDA_BRULE_MR"):
+for k in ("KDA_BRULE", "KDA_BRULE_MR", "KDA_PKH_HYB", "KDA_PKH_RA", "KDA_PKH_RA_H"):
     os.environ.pop(k, None)
+os.environ["KDA_PKH"] = "0"   # the reference decisions predate PKH (default-on since pkh2): compare with it forced off
 _sp = importlib.util.spec_from_file_location("batch", ROOT / "kda_b200" / "batch.py")     # pure python: no torch import
 BR = importlib.util.module_from_spec(_sp)
 _sp.loader.exec_module(BR)
@@ -29,4 +30,16 @@ for r in rows:
             print("DIFF", r["src"], r["lens"][:8], r["H"], r["h0"], "got", a, t, "want", r["arm"], r["t0"])
 nprof = len({r["src"] for r in rows if r["src"].startswith("random")})
 print(f"BATCH {len(rows) - bad}/{len(rows)} B > 1 decisions equal ({nprof} random profiles x H {sorted({r['H'] for r in rows})})")
-sys.exit(1 if bad else 0)
+# pkh3: KDA_PKH=0 turns the hybrid-domain extension off too (env KDA_PKH_HYB=1 / pkh_hyb=True cannot bring it back)
+os.environ["KDA_PKH_HYB"] = "1"
+bad_h = sum(1 for r in rows if (BR.route(r["lens"], r["H"], r["h0"] != "absent")["arm"],
+                                BR.route(r["lens"], r["H"], r["h0"] != "absent", pkh_hyb=True)["arm"]) != (r["arm"], r["arm"]))
+os.environ.pop("KDA_PKH_HYB")
+print(f"BATCH KDA_PKH=0 with KDA_PKH_HYB=1 / pkh_hyb=True: {len(rows) - bad_h}/{len(rows)} decisions equal (PKH fully off)")
+# pkh4: KDA_PKH=0 turns PKH-RAH off too (default-on since pkh4a1 / pkh4a2; env KDA_PKH_RA=1 / pkh_ra=True cannot bring it back)
+os.environ["KDA_PKH_RA"] = "1"
+bad_r = sum(1 for r in rows if (BR.route(r["lens"], r["H"], r["h0"] != "absent")["arm"],
+                                BR.route(r["lens"], r["H"], r["h0"] != "absent", pkh_ra=True)["arm"]) != (r["arm"], r["arm"]))
+os.environ.pop("KDA_PKH_RA")
+print(f"BATCH KDA_PKH=0 with KDA_PKH_RA=1 / pkh_ra=True: {len(rows) - bad_r}/{len(rows)} decisions equal (PKH fully off)")
+sys.exit(1 if bad or bad_h or bad_r else 0)

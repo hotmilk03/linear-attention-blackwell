@@ -1,0 +1,314 @@
+{
+ "note": "U3 regression box (results/u3/PREREG.md, e2e/remote_u3.sh): per row the moved arm's '@cph' alias (the old persistent_cph entry) as denominator vs the arm on persistent, plus bitwise k8 references, the untouched PH H4 8K control and (int, 12-06) the two H4 cells routed CP-H -> PH + cpx: 2K / 4K, den = the old CP-H route (a step's \"eq\": the spec it must be bitwise equal to; null = none, FP64 instead).  Run: python bench/ablation.py --ladders bench/u3box.json --no-sota --no-prec --vs-den (time) and python tests/xmod.py bitwise bench/u3box.json (eager / graph / denominator bitwise).  Not a routed set.",
+ "rows": [
+  {
+   "row": "u3 R H48 8K",
+   "lens": [
+    8192
+   ],
+   "H": 48,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:x5rnq1_w3@cph",
+   "ctrl": "route:x5rnq1_w3@cph",
+   "group": "R",
+   "note": "routes_old.json B = 1 H48 8K routes route:x5rnq1_w3; pred persistent / cph 1.000 +- 0.010 (lk8 e2e23lk8), outputs bitwise = cph = k8",
+   "steps": [
+    {
+     "spec": "route:x5rnq1_w3",
+     "step": "persistent (U3: same knobs, hy ramp / srv_cap / si 0)",
+     "levers": {
+      "pair": "route:x5rnq1_w3@cph",
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8@cph",
+     "step": "k8 fused, cph (bitwise reference)",
+     "levers": {
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8",
+     "step": "k8 fused, persistent",
+     "levers": {
+      "pair": "route:k8@cph",
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "u3 R H64 8K",
+   "lens": [
+    8192
+   ],
+   "H": 64,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:x4m_w2@cph",
+   "ctrl": "route:x4m_w2@cph",
+   "group": "R",
+   "note": "routes_old.json B = 1 H64 8K routes route:x4m_w2; pred persistent / cph 1.000 +- 0.010 (lk8 e2e23lk8), outputs bitwise = cph = k8",
+   "steps": [
+    {
+     "spec": "route:x4m_w2",
+     "step": "persistent (U3: same knobs, hy ramp / srv_cap / si 0)",
+     "levers": {
+      "pair": "route:x4m_w2@cph",
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8@cph",
+     "step": "k8 fused, cph (bitwise reference)",
+     "levers": {
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8",
+     "step": "k8 fused, persistent",
+     "levers": {
+      "pair": "route:k8@cph",
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "u3 R H96 8K",
+   "lens": [
+    8192
+   ],
+   "H": 96,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:x2mq1_w2@cph",
+   "ctrl": "route:x2mq1_w2@cph",
+   "group": "R",
+   "note": "routes_old.json B = 1 H96 8K routes route:x2mq1_w2; pred persistent / cph 1.000 +- 0.010 (lk8 e2e23lk8), outputs bitwise = cph = k8",
+   "steps": [
+    {
+     "spec": "route:x2mq1_w2",
+     "step": "persistent (U3: same knobs, hy ramp / srv_cap / si 0)",
+     "levers": {
+      "pair": "route:x2mq1_w2@cph",
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8@cph",
+     "step": "k8 fused, cph (bitwise reference)",
+     "levers": {
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8",
+     "step": "k8 fused, persistent",
+     "levers": {
+      "pair": "route:k8@cph",
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "u3 D mix8k H16",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8dhs@cph",
+   "ctrl": "route:k8dhs@cph",
+   "group": "D",
+   "note": "lk8 D: k8dhs 0.999, x2mq1 0.999 persistent / cph; with PKH off the router's k8dhs row (PKH on picks pkh48 here: row P1)",
+   "steps": [
+    {
+     "spec": "route:k8dhs",
+     "step": "persistent k8dhs",
+     "levers": {
+      "pair": "route:k8dhs@cph",
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x2mq1_w2",
+     "step": "persistent x2mq1_w2 (lk8 D row's hybrid; bitwise k8)",
+     "levers": {
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "u3 P1 mix8k:16",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:pkh48_x5mnq1_w2@cph",
+   "ctrl": "route:pkh48_x5mnq1_w2@cph",
+   "group": "P",
+   "note": "pkh1 row, router: k8dhs -> pkh48; U2a: cubins byte-identical, 185/185 plans identical -> pred 1.000 +- 0.010, bitwise",
+   "steps": [
+    {
+     "spec": "route:pkh48_x5mnq1_w2",
+     "step": "persistent PKH m48 (router pick)",
+     "levers": {
+      "pair": "route:pkh48_x5mnq1_w2@cph",
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8dhs",
+     "step": "k8dhs (PKH is bitwise k8)",
+     "levers": {
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "u3 P3 cp8b:16",
+   "lens": [
+    4096,
+    2048,
+    1024,
+    512,
+    256,
+    256
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "sota": "-",
+   "denominator": "route:pkh40_x5mnq1_w2@cph",
+   "ctrl": "route:pkh40_x5mnq1_w2@cph",
+   "group": "P",
+   "note": "pkh3 / pkh3b row (hybrid domain), router: x4mq1_w2 -> pkh40; pred 1.000 +- 0.010, bitwise",
+   "steps": [
+    {
+     "spec": "route:pkh40_x5mnq1_w2",
+     "step": "persistent PKH m40 (router pick, pkh3 hybrid domain from x4mq1_w2)",
+     "levers": {
+      "pair": "route:pkh40_x5mnq1_w2@cph",
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2",
+     "step": "the WS hybrid it replaced (bitwise k8)",
+     "levers": {
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "u3 C PH H4 8K",
+   "lens": [
+    8192
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "ph:6u:1:2:1:il",
+   "ctrl": "ph:6u:1:2:1:il",
+   "group": "C",
+   "note": "routes.json H4 8K (PH, persistent): untouched by U3 -> 1.000, bitwise",
+   "steps": [
+    {
+     "spec": "ph:6u:1:2:1:il",
+     "step": "second instance (control)",
+     "levers": {
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "u3 C H4 2K",
+   "lens": [
+    2048
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "cph:v1anf_x5rnq1_w3@4",
+   "ctrl": "cph:v1anf_x5rnq1_w3@4",
+   "group": "C",
+   "note": "int (12-06): routes.json H4 2K moved CP-H -> PH + cpx (back=cp2x, persistent); den / ctrl = the old CP-H route (persistent_cph). Pred PH cp2x / CP-H 0.971 [0.95, 0.99] (b200r6 corrk A 2K: 40.1 / 41.3); PH vs CP-H: different compose / correction -> not bitwise (eq null; FP64 phase 3b). The cp2x4 arm (cpx_s4x2, B200-only smem) is not in the box: b200r6 measured it (39.2) and the 5090 cannot build its back end",
+   "steps": [
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x",
+     "step": "PH N4 k8 x5rnq1_w3 + cp_compose2 + cpx_s1x1 (the new route)",
+     "levers": {
+      "module": "persistent"
+     },
+     "single": false,
+     "eq": null
+    }
+   ]
+  },
+  {
+   "row": "u3 C H4 4K",
+   "lens": [
+    4096
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "cph:v1anf_x5mnq1_w2@6",
+   "ctrl": "cph:v1anf_x5mnq1_w2@6",
+   "group": "C",
+   "note": "int (12-06): routes.json H4 4K moved CP-H -> PH + cpx (back=cp2x, persistent); den / ctrl = the old CP-H route (persistent_cph). Pred PH cp2x / CP-H 0.937 [0.92, 0.96] (b200r6 corrk A 4K: 50.2 / 53.6); not bitwise vs CP-H (eq null; FP64 phase 3b)",
+   "steps": [
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x",
+     "step": "PH N6u dd k8 x5mnq1_w2 xh + cp_compose2 + cpx_s1x1 (the new route)",
+     "levers": {
+      "module": "persistent"
+     },
+     "single": false,
+     "eq": null
+    }
+   ]
+  }
+ ]
+}

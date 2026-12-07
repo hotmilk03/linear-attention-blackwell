@@ -183,11 +183,13 @@ class CPKernels2:
                 assert s.cu.cuModuleGetFunction(ctypes.byref(f), mod, nm.encode()) == 0, nm
                 fns[nm] = f
             o = torch.zeros(6, dtype=torch.int32, device="cuda")
+            torch.cuda.current_stream().synchronize()   # the zero-fill runs on torch's (non-blocking) current stream, the probe on stream 0
             s._raw(fns["cp2_info"], 1, 1, 0, [o], 0)
             torch.cuda.synchronize()
             smc, smr, nst, split, xmode, tmap = o.tolist()
             assert (nst, split, xmode, tmap) == (s.cfg["NST"], s.cfg["SPLIT"], s.cfg["XMODE"], s.cfg["TMAP"])
             o3 = torch.zeros(3, dtype=torch.int32, device="cuda")
+            torch.cuda.current_stream().synchronize()   # (as above: else the fill can land after the probe -> zeros -> the assert)
             s._raw(fns["cp3_info"], 1, 1, 0, [o3], 0)
             torch.cuda.synchronize()
             sm3, cnst, xbuf = o3.tolist()
@@ -382,6 +384,7 @@ class CP21:
                 assert cu.cuModuleGetFunction(ctypes.byref(f), mod, nm.encode()) == 0, nm
                 fns[nm] = f
             o = torch.zeros(6, dtype=torch.int32, device=dev)
+            torch.cuda.current_stream(dev).synchronize()   # the zero-fill on torch's current stream before the stream-0 probe
             s.k2v._raw(fns["cp21_info"], 1, 1, 0, [o], 0)
             torch.cuda.synchronize()
             sm3, smf, cnst, xbuf, nst, split = o.tolist()
@@ -439,6 +442,8 @@ def layout(torch, a, inp, st0, h0, cuts=None):
     cuts = list(cuts) if cuts is not None else piece_cuts(T, N)
     L = cuts[1]
     lay = dict(N=N, H=H, T=T, L=L, cuts=cuts, hf=hf)
+    if (2 * H if hf else H) % 8:      # the persistent kernel runs 8-head groups: HF at H 2 (4 kernel heads) gave wrong output (axes1)
+        raise ValueError(f"CP-H: {2 * H if hf else H} kernel heads (H {H}, hf {hf}) is not a multiple of 8; route this H elsewhere (PH)")
     if hf:
         Hk = 2 * H
         lay.update(Hk=Hk, cu=torch.tensor(cuts, dtype=torch.int32, device=dev),
@@ -500,6 +505,17 @@ class CPHCall:
             return
         self.r.phase_compose(None, s)
         self.r.phase_correct(self.lay["out_k"], self.lay["out_user"], s)
+
+    def refresh(self):
+        """reuse with new inputs (kda_b200.api reuse contract; ksc/plan/e2e/CP_REUSE.md §4): q / k / v / g are read in place by fwd; beta
+        per call (HF: cat into beta_k in main(); SF: beta_k IS beta); h0 per call (st_h0 = a view of st0, copied into init[0] in main());
+        A_log / dt_bias: SF passes them through, HF lays them out per kernel head [main | transfer] at construction -> re-lay them here"""
+        lay = self.lay
+        if lay["hf"]:
+            H = lay["H"]
+            A_log, dt = self.inp[5], self.inp[6]
+            lay["A"].view(2, H).copy_(A_log.reshape(1, H).expand(2, H))
+            lay["dt"].view(2, H, DK).copy_(dt.reshape(1, H, DK).expand(2, H, DK))
 
     def __call__(self):
         self.main()

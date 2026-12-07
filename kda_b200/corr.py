@@ -3,11 +3,42 @@
   R5Corr  r5a multi-piece back end: kernels r5a_fused2_s* / r5a_fused3[x]_s* (csrc/r5a_corr.cu).  SF CP (N pieces of one sequence)
           and PH (pieces as heads, equal or unequal pieces).
   Corr2   N = 2 back end: kernel cp2_correct (csrc/cp2_corr.cu).
+  CpxCorr the TMA correction over a segment table (csrc/cpx_corr.cu, ksc/plan/e2e/CORR_KERNEL.md): any row layout (PH pieces as heads,
+          SF N = 2 rows); used by ph_cp2 back = cp2x* (default off) and the B200 probe e2e/corrk_probe.py.
+  Cp2xCorr the full cp2x back end of the N = 2 SF world (csrc/cp2x_corr.cu, CORR_KERNEL.md section 6): cpx rows with the X_1 image made
+          in the kernel + cp2_correct's X_end slabs, one launch; cp arm field back = 'cp2x' | 'cp2x2' (default off: Corr2).
+Plan caches shared between call objects are LRUs (PlanLRU: KDA_CORR_PLANS entries, default 16, <= 0 unbounded).  Eviction drops only the
+cache's reference: a call object keeps the plan it launches with (PHCall.pl3, PHBackCP2.pl, CPCall.cx), so a plan that a live call or a
+CUDA graph it captured still uses is freed only with that call.
 Cubins: kda_b200/cubin/<name>_<arch>.cubin (tools/build_cubins.py)."""
+import collections
 import ctypes
+import os
 
 from ._drv import CUBIN, arch_of
 D, TR = 128, 64
+
+
+def plans_cap():
+    """KDA_CORR_PLANS: entries per shared plan cache (default 16; <= 0: unbounded)"""
+    return int(os.environ.get("KDA_CORR_PLANS", "16"))
+
+
+class PlanLRU(collections.OrderedDict):
+    """a dict of plans with LRU eviction past plans_cap() entries (read at every insert).  Lookups refresh the entry; eviction only
+    drops the cache's reference (callers that launch with a plan hold their own)"""
+
+    def __getitem__(s, k):
+        v = super().__getitem__(k)
+        s.move_to_end(k)
+        return v
+
+    def __setitem__(s, k, v):
+        super().__setitem__(k, v)
+        s.move_to_end(k)
+        cap = plans_cap()
+        while cap > 0 and len(s) > cap:
+            s.popitem(last=False)
 SLAB_W = 1.2            # a compose slab (16 rows of X_end: X_tr 64 KB staged as fp16 hi / lo + 96 HMMA per warp): ~3 us alone on sm_120 (ub), ~1.2 tiles of B200 time
 SMEM2 = 2 * 128 * 128 * 2 + 16 * 128 * 4        # r5a_compose2: bh / bl fp16 + the slab's X rows fp32
 COMP_W = 1.34                                    # a compose step in cp2 tile-units (B200: 4.1 us / 3.07 us per tile-unit)
@@ -138,7 +169,7 @@ class R5Corr:
             s.cu.cuDeviceGetAttribute(ctypes.byref(v), 16, dv)
             n_sm = int(v.value)
         s.n_sm = n_sm
-        s.plans = {}
+        s.plans = PlanLRU()             # (H, cu, T) / plan3 keys -> plan (device tensors): shared by the calls of this instance
         nb = ctypes.c_int()
         s.fkern = "r5a_fused" if (not s.il and s.fstep == 1) else f"r5a_fused2_s{min(s.fstep, 2)}"     # R5c: fstep 3 exists in fused3 only
         rc = s.cu.cuOccupancyMaxActiveBlocksPerMultiprocessor(ctypes.byref(nb), s.fns[s.fkern], 128, ctypes.c_size_t(s.smem))
@@ -289,8 +320,9 @@ class R5Corr:
         s.plans[key] = pl
         return pl
 
-    def launch3(s, osrc, odst, fin, sbuf, st_out, H, T, N, stream, ph=None, cu=None):
-        pl = s.plan3(H, T, N, ph, cu)
+    def launch3(s, osrc, odst, fin, sbuf, st_out, H, T, N, stream, ph=None, cu=None, pl=None):
+        """pl: the plan the caller holds (PHCall.pl3: graph-safe under LRU eviction); None = plan3's lookup"""
+        pl = pl if pl is not None else s.plan3(H, T, N, ph, cu)
         args = [osrc, odst, fin, pl["fb"], ("ll", pl["FHS"]), ("ll", pl["RS"]), ("ll", pl["DS"]), ("ll", pl["HS"]), pl["PF"], sbuf, st_out,
                 pl["parti"], pl["ord"], pl["pinfo"], pl["cnt"], H, N, pl["n_comp"]] + ([pl["scr"]] if s.fstep == 3 else []) + ([pl["xh"]] if s.xh else [])
         s._raw(s.fns[s.k3], pl["Pf"], 128, s.smem, args, stream)
@@ -465,3 +497,234 @@ def cu_of(T, N, a=None):
     for x in L:
         cu.append(cu[-1] + x * 32)
     return cu
+
+
+# ---------------------------------------------------------------------------------------------------------------- cpx (CORR_KERNEL.md)
+CPX_SHAPES = {"s1x1": (1, 1), "s2x1": (2, 1), "s4x2": (4, 2)}     # (CNST stages, XBUF X buffers); s4x2 needs > 99 KB smem (sm_100a)
+CPX_NSEG, CPX_NT, CPX_CT = 20, 288, 64                           # segment table size, threads (1 producer + 8 consumer warps), tile rows
+CPX_SEG = ("t0", "ntpr", "nrows", "xo", "ac", "as", "ar", "xs", "cc", "cs", "cr", "_0", "sc", "ss", "sr", "_1")
+
+
+def ph_segments(H, N, bases):
+    """cpx segments of a PH call (pieces as heads; osrc [L][2HN][128], j = h N + p | HN + h N + p, row l = token B_p + l): piece p = one
+    segment, tiles head-major (= R5Corr.plan3's PH tile order); piece 0 = copy tiles (X = 0), piece p >= 1 reads X_p's image at slot
+    p H + h (cp_compose2's X16(p, h)).  -> (segments, tiles)"""
+    HN, segs, t0 = H * N, [], 0
+    for p in range(N):
+        n = bases[p + 1] - bases[p]
+        assert n > 0 and n % 16 == 0, (p, n)
+        ntpr = -(-n // CPX_CT)
+        segs.append(dict(t0=t0, ntpr=ntpr, nrows=n, xo=(p * H if p else -1), xs=1, ac=HN + p, ar=0, cc=p, cr=0, sc=0, ss=1, sr=bases[p],
+                         **{"as": N, "cs": N}))
+        t0 += H * ntpr
+    return segs, t0
+
+
+def sf2_segments(H, r0, p0, n1):
+    """cpx segment of the N = 2 SF correction (cp2SJ: out_ext [rows][H][128]; Phi rows p0 + l, o rows r0 + l, in place), X_1 of head h at
+    image slot h.  -> (segments, tiles)"""
+    assert n1 % 16 == 0, n1
+    ntpr = -(-n1 // CPX_CT)
+    return [dict(t0=0, ntpr=ntpr, nrows=n1, xo=0, xs=1, ac=0, ar=p0, cc=0, cr=r0, sc=0, ss=1, sr=r0, **{"as": 1, "cs": 1})], H * ntpr
+
+
+def bf16_map(cu, t, rows, cols, box_rows):
+    """2D tensor map of a contiguous bf16 tensor seen as [rows][cols]: box 64 cols x box_rows rows, SWIZZLE_128B, OOB zero"""
+    assert t.is_contiguous() and t.numel() >= rows * cols and cols % 64 == 0
+    tm = (ctypes.c_uint64 * 16)()
+    dims = (ctypes.c_uint64 * 2)(cols, rows)
+    strides = (ctypes.c_uint64 * 1)(cols * 2)
+    box = (ctypes.c_uint32 * 2)(64, box_rows)
+    es = (ctypes.c_uint32 * 2)(1, 1)
+    f = cu.cuTensorMapEncodeTiled
+    f.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                  ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+    rc = f(ctypes.byref(tm), 9, 2, ctypes.c_void_p(t.data_ptr()), dims, strides, box, es, 0, 3, 2, 0)
+    assert rc == 0, f"cuTensorMapEncodeTiled(bf16) rc={rc}"
+    return tm
+
+
+class CpxCorr:
+    """the cpx correction kernels of one device (shape s1x1 / s2x1 / s4x2): segment tables, bf16 tensor maps, the occupancy-capped grid.
+    plan(segs, nt) -> (tab, grid); launch(tm_a, tm_c, tm_s, x16, tab, grid, stream)"""
+    _mods = {}
+
+    def __init__(s, dev, shape="s1x1"):
+        import torch
+        assert shape in CPX_SHAPES, shape
+        s.arch = arch_of(dev)
+        s.cu = ctypes.CDLL("libcuda.so.1")
+        torch.zeros(1, device=dev)
+        s.dev, s.shape = dev, shape
+        if s.arch not in CpxCorr._mods:
+            mod = ctypes.c_void_p()
+            rc = s.cu.cuModuleLoadData(ctypes.byref(mod), ctypes.c_char_p((CUBIN / f"cpx_corr_{s.arch}.cubin").read_bytes()))
+            assert rc == 0, f"cuModuleLoadData {rc} ({s.arch})"
+            fns = {}
+            for nm in ["cpx_info"] + [f"cpx_{k}" for k in CPX_SHAPES]:
+                f = ctypes.c_void_p()
+                assert s.cu.cuModuleGetFunction(ctypes.byref(f), mod, nm.encode()) == 0, nm
+                fns[nm] = f
+            o = torch.zeros(6, dtype=torch.int32, device=dev)
+            s._launch(fns["cpx_info"], 1, 1, 0, [ctypes.c_void_p(o.data_ptr())], torch.cuda.current_stream(dev).cuda_stream)
+            torch.cuda.synchronize(dev)
+            info = o.tolist()
+            assert info[3] == CPX_NSEG and info[4] == 16 + 64 * CPX_NSEG and info[5] == CPX_NT, info
+            smem = dict(zip(CPX_SHAPES, info[:3]))
+            occ = {}
+            for k, sm in smem.items():                           # a shape whose smem the part cannot give is left unusable (occ 0)
+                rc = s.cu.cuFuncSetAttribute(fns[f"cpx_{k}"], 8, ctypes.c_int(sm))
+                nb = ctypes.c_int(0)
+                if rc == 0:
+                    rc = s.cu.cuOccupancyMaxActiveBlocksPerMultiprocessor(ctypes.byref(nb), fns[f"cpx_{k}"], CPX_NT, ctypes.c_size_t(sm))
+                occ[k] = int(nb.value) if rc == 0 else 0
+            v, dv = ctypes.c_int(), ctypes.c_int()
+            s.cu.cuCtxGetDevice(ctypes.byref(dv))
+            s.cu.cuDeviceGetAttribute(ctypes.byref(v), 16, dv)        # CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT (the REAL count)
+            CpxCorr._mods[s.arch] = (mod, fns, smem, occ, int(v.value))
+        s.mod, s.fns, s.smem_all, s.occ_all, s.n_sm = CpxCorr._mods[s.arch]
+        s.fn, s.smem, s.occ = s.fns[f"cpx_{shape}"], s.smem_all[shape], s.occ_all[shape]
+        assert s.occ > 0, f"cpx_{shape}: {s.smem} B of smem do not fit on {s.arch}"
+        s.resident = s.occ * s.n_sm
+        s._maps = PlanLRU()             # (ptr, rows, cols, box) -> tensor map (host bytes; launches copy them by value)
+
+    def _launch(s, fn, grid, block, smem, vals, stream):
+        ptrs = (ctypes.c_void_p * len(vals))(*[ctypes.cast(v, ctypes.c_void_p) if isinstance(v, ctypes.Array)
+                                                else ctypes.cast(ctypes.pointer(v), ctypes.c_void_p) for v in vals])
+        r = s.cu.cuLaunchKernel(fn, grid, 1, 1, block, 1, 1, smem, ctypes.c_void_p(stream), ptrs, None)
+        assert r == 0, f"cuLaunchKernel {r}"
+
+    def plan(s, segs, nt, grid=None):
+        """(the SegTab bytes, grid): grid = min(tiles, co-resident CTAs) unless given"""
+        assert 1 <= len(segs) <= CPX_NSEG and nt > 0, (len(segs), nt)
+        w = [len(segs), nt, 0, 0]
+        for g in segs:
+            w += [0 if k.startswith("_") else int(g[k]) for k in CPX_SEG]
+        w += [0] * (4 + 16 * CPX_NSEG - len(w))
+        return (ctypes.c_int32 * len(w))(*w), max(1, min(nt, grid or s.resident))
+
+    def bf16_map(s, t, rows, cols, box_rows):
+        """2D map of a contiguous bf16 tensor seen as [rows][cols]: box 64 cols x box_rows rows, SWIZZLE_128B, OOB zero (cached)"""
+        key = (t.data_ptr(), rows, cols, box_rows)
+        if key not in s._maps:
+            s._maps[key] = bf16_map(s.cu, t, rows, cols, box_rows)
+        return s._maps[key]
+
+    def launch(s, tm_a, tm_c, tm_s, x16, tab, grid, stream):
+        s._launch(s.fn, grid, CPX_NT, s.smem, [tm_a, tm_c, tm_s, ctypes.c_void_p(x16.data_ptr()), tab], stream)
+
+
+# --------------------------------------------------------------------------------------------- cp2x (CORR_KERNEL.md section 6)
+CP2X = {"cp2x": "s1x1", "cp2x2": "s2x1"}       # cp arm field back (corr 'cp2', cp2SJ) -> cp2x shape (absent: Corr2 / cp2_correct)
+CP2X_W = 1.5                                   # a slab in tile-units of the weighted partition (CORR_KERNEL 6.2).  b200r7 probe (12-06):
+                                               # w 1.5 beats 0.75 by 2.4 / 2.1 us at H16 16K / 32K (cp2x_s2x1 24.14 vs 26.53, 44.19 vs
+                                               # 46.27), ties at 8K (16.59 vs 16.64): PREREG_CORR2 rule -> 1.5
+CP2X_PART = 2                                  # cp2x_info's partition version (2: two tile counts c1 / c2)
+
+
+def cp2x_starts(nt, ns, c1, c2, G):
+    """the kernel's tile partition (csrc/cp2x_corr.cu cp2x_start): CTA b takes tiles [st[b], st[b + 1]); slab s runs on CTA s % G, so
+    the first r = ns % G CTAs carry ceil(ns / G) slabs and take c1 tiles, the rest floor(ns / G) slabs and c2 tiles"""
+    r = ns % G
+    return [min(nt, min(b, r) * c1 + (b - min(b, r)) * c2) for b in range(G + 1)]
+
+
+def cp2x_split(nt, ns, G, w):
+    """(c1, c2, makespan): the smallest makespan max(c1 + w n_hi, c2 + w n_lo) in tile-units whose capacity r c1 + (G - r) c2 covers nt"""
+    r, n_lo = ns % G, ns // G
+    n_hi = n_lo + (1 if r else 0)
+    k0 = max(0, nt // G - 3 - int(w * n_hi))                  # capacity is monotone in the makespan: start below the bound nt / G
+    cands = sorted({k + w * n for k in range(k0, nt + 2) for n in (n_lo, n_hi)})
+    for M in cands:
+        c1, c2 = max(0, int(M - w * n_hi + 1e-9)), max(0, int(M - w * n_lo + 1e-9))
+        if r * c1 + (G - r) * c2 >= nt:
+            return c1, c2, max(c1 + w * n_hi if r else 0.0, c2 + w * n_lo)
+    raise AssertionError((nt, ns, G, w))
+
+
+class Cp2xCorr:
+    """the cp2x back end of one device and shape (s1x1 / s2x1): plan(H, r0, p0, n1) -> plan dict (segment table, grid, slabs, weight;
+    shared through an LRU, the caller keeps its own reference), maps(out_ext) -> (tm_ac, tm_s), launch(pl, maps, fin3, st, stream).
+    fin3 = [X_1, B_1, M_1] fp32 [3][H][128][128] (the pass's final states), st = X_end out [H][128][128]; out_ext rows r0 .. r0 + n1 are
+    corrected in place from the Phi rows p0 .. p0 + n1.  Bitwise == Corr2 (cp2_correct with slabs) on the same inputs."""
+    _mods = {}
+    _plans = PlanLRU()
+
+    def __init__(s, dev, shape="s2x1"):
+        import torch
+        assert shape in ("s1x1", "s2x1"), shape
+        s.arch = arch_of(dev)
+        s.cu = ctypes.CDLL("libcuda.so.1")
+        torch.zeros(1, device=dev)
+        s.dev, s.shape = dev, shape
+        if s.arch not in Cp2xCorr._mods:
+            mod = ctypes.c_void_p()
+            rc = s.cu.cuModuleLoadData(ctypes.byref(mod), ctypes.c_char_p((CUBIN / f"cp2x_corr_{s.arch}.cubin").read_bytes()))
+            assert rc == 0, f"cuModuleLoadData {rc} ({s.arch})"
+            fns = {}
+            for nm in ("cp2x_info", "cp2x_s1x1", "cp2x_s2x1"):
+                f = ctypes.c_void_p()
+                assert s.cu.cuModuleGetFunction(ctypes.byref(f), mod, nm.encode()) == 0, nm
+                fns[nm] = f
+            o = torch.zeros(6, dtype=torch.int32, device=dev)
+            s._launch(fns["cp2x_info"], 1, 1, 0, [ctypes.c_void_p(o.data_ptr())], torch.cuda.current_stream(dev).cuda_stream)
+            torch.cuda.synchronize(dev)
+            info = o.tolist()
+            assert info[2] == CPX_NSEG and info[3] == 16 + 64 * CPX_NSEG and info[4] == CPX_NT and info[5] == CP2X_PART, info
+            smem, occ = dict(s1x1=info[0], s2x1=info[1]), {}
+            for k, sm in smem.items():
+                rc = s.cu.cuFuncSetAttribute(fns[f"cp2x_{k}"], 8, ctypes.c_int(sm))
+                nb = ctypes.c_int(0)
+                if rc == 0:
+                    rc = s.cu.cuOccupancyMaxActiveBlocksPerMultiprocessor(ctypes.byref(nb), fns[f"cp2x_{k}"], CPX_NT, ctypes.c_size_t(sm))
+                occ[k] = int(nb.value) if rc == 0 else 0
+            v, dv = ctypes.c_int(), ctypes.c_int()
+            s.cu.cuCtxGetDevice(ctypes.byref(dv))
+            s.cu.cuDeviceGetAttribute(ctypes.byref(v), 16, dv)        # the REAL SM count
+            Cp2xCorr._mods[s.arch] = (mod, fns, smem, occ, int(v.value))
+        s.mod, s.fns, s.smem_all, s.occ_all, s.n_sm = Cp2xCorr._mods[s.arch]
+        s.fn, s.smem, s.occ = s.fns[f"cp2x_{shape}"], s.smem_all[shape], s.occ_all[shape]
+        assert s.occ > 0, f"cp2x_{shape}: {s.smem} B of smem do not fit on {s.arch}"
+        s.resident = s.occ * s.n_sm
+
+    def _launch(s, fn, grid, block, smem, vals, stream):
+        ptrs = (ctypes.c_void_p * len(vals))(*[ctypes.cast(v, ctypes.c_void_p) if isinstance(v, ctypes.Array)
+                                                else ctypes.cast(ctypes.pointer(v), ctypes.c_void_p) for v in vals])
+        r = s.cu.cuLaunchKernel(fn, grid, 1, 1, block, 1, 1, smem, ctypes.c_void_p(stream), ptrs, None)
+        assert r == 0, f"cuLaunchKernel {r}"
+
+    def plan(s, H, r0, p0, n1, grid=None, w=None):
+        """the launch plan of one (H, r0, p0, n1): grid = min(co-resident, max(tiles, slabs)) unless given; slab weight w (CP2X_W)"""
+        w = CP2X_W if w is None else float(w)
+        key = (s.arch, s.shape, H, r0, p0, n1, grid, w)
+        if key in Cp2xCorr._plans:
+            return Cp2xCorr._plans[key]
+        segs, nt = sf2_segments(H, r0, p0, n1)
+        ns = 8 * H
+        G = max(1, min(grid or s.resident, max(nt, ns)))
+        c1, c2, mk = cp2x_split(nt, ns, G, w)
+        st = cp2x_starts(nt, ns, c1, c2, G)
+        assert st[0] == 0 and st[-1] == nt and all(b >= a for a, b in zip(st, st[1:])), "cp2x partition"
+        tw = [0] * (4 + 16 * CPX_NSEG)
+        tw[:2] = [len(segs), nt]
+        for i, g in enumerate(segs):
+            tw[4 + 16 * i: 4 + 16 * (i + 1)] = [0 if k.startswith("_") else int(g[k]) for k in CPX_SEG]
+        pl = dict(tab=(ctypes.c_int32 * len(tw))(*tw), grid=G, n_slab=ns, c1=c1, c2=c2, makespan=mk, w=w, nt=nt, H=H, shape=s.shape,
+                  max_tiles=max(b - a for a, b in zip(st, st[1:])))
+        Cp2xCorr._plans[key] = pl
+        return pl
+
+    def maps(s, out_ext):
+        """(A / C map: 64 x 64 boxes, S map: 64 x 16 boxes) of out_ext [1, rows, H, 128] bf16 (built per call object, not cached)"""
+        rows, cols = out_ext.shape[1], out_ext.shape[2] * D
+        return bf16_map(s.cu, out_ext, rows, cols, 64), bf16_map(s.cu, out_ext, rows, cols, 16)
+
+    def launch(s, pl, maps, fin3, st_out, stream):
+        assert st_out.is_contiguous() and fin3.is_contiguous()
+        s._launch(s.fn, pl["grid"], CPX_NT, s.smem, [maps[0], maps[0], maps[1], ctypes.c_void_p(fin3.data_ptr()),
+                                                     ctypes.c_void_p(st_out.data_ptr()), pl["tab"], ctypes.c_int(pl["H"]),
+                                                     ctypes.c_int(pl["n_slab"]), ctypes.c_int(pl["c1"]), ctypes.c_int(pl["c2"])], stream)
+
+    def info(s, pl):
+        return dict(corr=f"cp2x_{s.shape}", grid=pl["grid"], tiles=pl["nt"], n_slab=pl["n_slab"], w=pl["w"], c1=pl["c1"], c2=pl["c2"],
+                    makespan=pl["makespan"], max_tiles=pl["max_tiles"], resident=s.resident, smem=s.smem, arch=s.arch, n_sm=s.n_sm)

@@ -1,0 +1,325 @@
+{
+ "note": "U2b-C (12-05, ksc/plan/unify/U2B_C.md; PREREG results/phc/PREREG_PHC.md): why PH (persistent, r5a fused3 back end) carries ~6 us more fixed cost than CP-H (persistent_cph, cp_compose2 + cp_correct3h) at H4 B = 1.  'rows' = ablation ladders (bench/ablation.py --ladders bench/phc.json --no-sota --vs-den, through e2e/remote_phc.sh's tool: the spec grammar adds xh= / order= / ramp= host fields and syncs P43_ with the N lever on ph arms); 'prof' = the per-kernel cells of the tool's prof mode (eager + graph-replay device times, full / pass / back graphs in the same rounds).",
+ "rows": [
+  {
+   "row": "phc A H4 2K",
+   "lens": [
+    2048
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2",
+   "ctrl": "cph:v1anf_x5rnq1_w3@4",
+   "group": "A",
+   "note": "U2b-C: PH k8 N4 knob ladder vs CP-H N4 (route); PREREG results/phc/PREREG_PHC.md P1-P9",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "CP-H k8 N4 (route)",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "CP-H k8 N6 (compose depth 5)",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5rnq1_w3@4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3",
+     "step": "PH k8 N4 (lk8 step 1: dd 0, xh 0, F2, il)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "xh": 0,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5rnq1_w3@4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,xh=1",
+     "step": "+ XH (fp16 X image)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "xh": 1,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1",
+     "step": "+ DEDUP",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,xh=1"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4",
+     "step": "+ TF32 compose (FSTEP 4) = candidate a",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4,order=ls",
+     "step": "+ LS tile order",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4,
+      "order": "ls"
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4,ramp=3",
+     "step": "+ server ramp 3 (START plan knob)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4,
+      "ramp": 3
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=3",
+     "step": "N3u dd xh F4 (2 compose steps, longer pieces)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 3,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4,
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=5",
+     "step": "N5u dd xh F4 (4 compose steps, shorter pieces)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 5,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4,
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|dedup=true,xh=1",
+     "step": "RA+lz twin of '+ DEDUP' (= sc1b ph:4:1:2:1:il, 43.18 us there)",
+     "levers": {
+      "world": "ph",
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1"
+    }
+   ]
+  },
+  {
+   "row": "phc A H4 4K",
+   "lens": [
+    4096
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2",
+   "ctrl": "cph:v1anf_x5mnq1_w2@6",
+   "group": "A",
+   "note": "U2b-C: the same ladder at 4K vs CP-H N6 (route) and N4",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "CP-H k8 N6 (route)",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "CP-H k8 N4",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5mnq1_w2@6"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3",
+     "step": "PH k8 N4 (lk8)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "xh": 0,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5rnq1_w3@4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1",
+     "step": "+ DEDUP + XH",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4",
+     "step": "+ TF32",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2",
+     "step": "PH k8 N6u dd xh F4 (lk8 54.26)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4,
+      "u": true
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5mnq1_w2@6"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,N=5",
+     "step": "PH k8 N5u dd xh F4",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 5,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4,
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2"
+    }
+   ]
+  }
+ ],
+ "prof": [
+  {
+   "cell": "2K",
+   "T": 2048,
+   "H": 4,
+   "specs": [
+    "cph:v1anf_x5rnq1_w3@4",
+    "cph:v1anf_x5mnq1_w2@6",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4",
+    "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=3",
+    "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=5"
+   ]
+  },
+  {
+   "cell": "4K",
+   "T": 4096,
+   "H": 4,
+   "specs": [
+    "cph:v1anf_x5mnq1_w2@6",
+    "cph:v1anf_x5rnq1_w3@4",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,xh=1,fstep=4",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2"
+   ]
+  }
+ ]
+}

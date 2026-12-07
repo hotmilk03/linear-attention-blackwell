@@ -1,5 +1,5 @@
 """Precompile every routed arm's CuTe-DSL kernels for sm_100a on any CUDA GPU (spoofed B200) and pack them for the box.
-  CUTE_DSL_ARCH=sm_100a python tools/precompile.py <stage dir> [out.tgz] [--cells=all|routes|old|abl] [spec ...]
+  CUTE_DSL_ARCH=sm_100a python tools/precompile.py <stage dir> [out.tgz] [--cells=all|routes|old|abl] [--ladders=bench/axes.json] [spec ...]
 (routes = the B = 1 cells of routes.json, old = routes_old.json, abl = every arm of the ablation ladders bench/ladders.json with its
 row's denominator and ctrl; all = routes + old; one stage dir can take several runs, the last packs every object)
 The stage dir becomes FLASHINFER_WORKSPACE_BASE's JIT cache; out.tgz (default <stage>/kda_b200_cache.tgz) is installed on the B200 with
@@ -17,7 +17,8 @@ import torch  # noqa: E402
 from kda_b200 import arms as AR, jit  # noqa: E402
 
 out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else stage / "kda_b200_cache.tgz"
-only = {x for x in sys.argv[3:] if not x.startswith("--cells=")}
+only = {x for x in sys.argv[3:] if not x.startswith("--cells=") and not x.startswith("--ladders=")}
+LADDER_FILE = ([x.split("=", 1)[1] for x in sys.argv[3:] if x.startswith("--ladders=")] or [str(ROOT / "bench" / "ladders.json")])[0]
 which = ([x.split("=", 1)[1] for x in sys.argv[3:] if x.startswith("--cells=")] or ["all"])[0]
 assert which in ("all", "routes", "old", "abl"), which
 jit.spoof_b200()
@@ -25,13 +26,14 @@ torch.cuda.set_stream(torch.cuda.Stream())
 jit.install_hook("precompile")
 import inputs as IN  # noqa: E402
 import kda_b200  # noqa: E402
+import specs as SPECS  # noqa: E402
 errs = 0
 cells = ([dict(c, lens=[c["T"]], h0="random") for c in AR.ROUTES] if which in ("all", "routes") else []) + \
     ([dict(c, T=sum(c["lens"])) for c in AR.ROUTES_OLD] if which in ("all", "old") else [])
 if which == "abl":
     import json
     seen = set()
-    for r in json.loads((ROOT / "bench" / "ladders.json").read_text())["rows"]:
+    for r in json.loads(pathlib.Path(LADDER_FILE).read_text())["rows"]:
         for spec in [r["denominator"]] + [s["spec"] for s in r["steps"]] + [r["ctrl"]]:
             k = (tuple(r["lens"]), r["H"], r["h0"], spec)
             if k not in seen:
@@ -43,7 +45,7 @@ for c in cells:
     (q, k, v, g, beta, A_log, dt, cu), st0 = IN.make_batch(c["lens"], c["H"], c["h0"])
     n0 = len(jit.CACHE_EV)
     try:
-        kda_b200.make_call(q, k, v, g, beta, A_log, dt, None if c["h0"] == "absent" else st0, spec=c["spec"], cu_seqlens=c["lens"],
+        kda_b200.make_call(q, k, v, g, beta, A_log, dt, None if c["h0"] == "absent" else st0, spec=SPECS.resolve(c["spec"]), cu_seqlens=c["lens"],
                            h0=c["h0"] != "absent")()
         torch.cuda.synchronize()
         err = None

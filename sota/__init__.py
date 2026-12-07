@@ -9,14 +9,16 @@ inputs and the same FP32 state contract as kda_b200 (initial state read in place
   tirx           backend="tirx" (needs tirx-kernels + apache-tvm: sota/install_tirx.sh); B = 1 -> the split variant
   inst           backend="cute-dsl-persistent" (FlashInfer's shipped persistent kernel)
   auto           backend="auto"
+  ptx            backend="ptx" (NVlabs kda-for-kda static PTX; FlashInfer ships it for SM103a only): on a B200 sota/ptx_b200.py retargets
+                 it to sm_100a at run time (install() patches the CC guards and the cubin build); H in {64, 96}, sequences <= 16384
 
 The *_k32 arms patch module globals: call install_k32() once, in a process that runs only k32 arms (bench/sota_run.py --k32).
 Nothing installed is edited on disk."""
 import dataclasses
 
 LB = -5.0
-NAMES = ("frost", "frost_k32", "cake_cp", "cake_cp_k32", "smallbh_fp32", "tirx", "inst", "auto")
-BACKEND = {"frost": "cudnn", "cake_cp": "cake", "tirx": "tirx", "inst": "cute-dsl-persistent", "auto": "auto"}
+NAMES = ("frost", "frost_k32", "cake_cp", "cake_cp_k32", "smallbh_fp32", "tirx", "inst", "auto", "ptx")
+BACKEND = {"frost": "cudnn", "cake_cp": "cake", "tirx": "tirx", "inst": "cute-dsl-persistent", "auto": "auto", "ptx": "ptx"}
 K = 1024
 SMS, CHUNK_CAKE = 148, 32
 
@@ -80,6 +82,9 @@ class Arm:
             args = [x.view(1, T, *x.shape[2:]) for x in args]
             o_arg, cu_arg = self.out.view(1, T, *self.out.shape[2:]), None
         kw = {}
+        if base == "ptx":                                    # SM103a-only in FlashInfer: retarget to sm_100a on a B200 (sota/ptx_b200.py)
+            from . import ptx_b200
+            self.ptx = ptx_b200.install()
         if base == "cake_cp":                                # CAKE takes an FP32 state only as an indexed pool; affine CP = no cu
             kw["ssm_state_indices"] = torch.arange(1, dtype=torch.int32, device=dev)
             cu_arg = None

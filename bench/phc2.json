@@ -1,0 +1,246 @@
+{
+ "note": "U2b candidate c (12-05, ksc/plan/unify/U2B_C.md section 'candidate (c) implementation'; PREREG results/phc2/PREREG_PHC2.md): the PH back end back=cp2 (kda_b200/ph_cp2.py: CP-H's cp_compose2 on the PH layout + a correction-only r5a_fused3x, flags from the compose program) / back=cp2m (flags by a memset node) vs the fused3 back end and the CP-H routes at H4 2K / 4K.  'rows' = ablation ladders (bench/ablation.py --ladders bench/phc2.json --no-sota --vs-den through e2e/remote_phc2.sh = remote_phc.sh with PHC_ROWS / PHC_TAG; the phc tool grammar adds xh= / order= / ramp= / back= host fields and syncs P43_ with the N lever on ph arms); 'prof' = per-node device times (eager + graph replays) and full / pass / back graphs in the same rounds.  Kernels = the phc cache's (host-only change).",
+ "rows": [
+  {
+   "row": "phc2 A H4 2K",
+   "lens": [
+    2048
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2",
+   "ctrl": "cph:v1anf_x5rnq1_w3@4",
+   "group": "A",
+   "note": "U2b candidate c: PH k8 + back=cp2 (cp_compose2 on the PH layout + correction-only fused3x) vs CP-H N4 (route); PREREG P1-P12",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "CP-H k8 N4 (route)",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,xh=1",
+     "step": "PH k8 N4 xh F2 (phc best, 42.9)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "xh": 1,
+      "fstep": 2
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5rnq1_w3@4"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2",
+     "step": "back=cp2 (c)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2"
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,xh=1"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2m",
+     "step": "back=cp2m (memset flags)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2m"
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,dedup=true,back=cp2",
+     "step": "+ DEDUP",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2"
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=5,back=cp2",
+     "step": "N5u dd back=cp2",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 5,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=3,back=cp2",
+     "step": "N3u dd back=cp2",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 3,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2"
+    }
+   ]
+  },
+  {
+   "row": "phc2 A H4 4K",
+   "lens": [
+    4096
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2",
+   "ctrl": "cph:v1anf_x5mnq1_w2@6",
+   "group": "A",
+   "note": "U2b candidate c at 4K vs CP-H N6 (route)",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "CP-H k8 N6 (route)",
+     "levers": {
+      "world": "cph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2",
+     "step": "PH k8 N6u dd xh F4 (phc best, 55.6)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "xh": 1,
+      "fstep": 4,
+      "u": true
+     },
+     "single": true,
+     "vs": "cph:v1anf_x5mnq1_w2@6"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2",
+     "step": "back=cp2 (c)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2m",
+     "step": "back=cp2m (memset flags)",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2m",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2"
+    },
+    {
+     "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,N=5,back=cp2",
+     "step": "N5u back=cp2",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 5,
+      "module": "persistent",
+      "dd": 1,
+      "back": "cp2",
+      "u": true
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2"
+    },
+    {
+     "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2",
+     "step": "N4 dd0 back=cp2",
+     "levers": {
+      "world": "ph",
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent",
+      "dd": 0,
+      "back": "cp2"
+     },
+     "single": true,
+     "vs": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2"
+    }
+   ]
+  }
+ ],
+ "prof": [
+  {
+   "cell": "2K",
+   "T": 2048,
+   "H": 4,
+   "specs": [
+    "cph:v1anf_x5rnq1_w3@4",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,xh=1",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2m",
+    "ph:6u:1:4:1:il|base=route:x5rnq1_w3,N=5,back=cp2"
+   ]
+  },
+  {
+   "cell": "4K",
+   "T": 4096,
+   "H": 4,
+   "specs": [
+    "cph:v1anf_x5mnq1_w2@6",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2m",
+    "ph:6u:1:4:1:il|base=route:x5mnq1_w2,N=5,back=cp2",
+    "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2"
+   ]
+  }
+ ]
+}

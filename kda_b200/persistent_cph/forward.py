@@ -601,6 +601,7 @@ def _hy_sched(plan, cu_t, H, dev, p30, p31, full_chunks, G):
 HY.update(ring="inst", slots=2, groups=1)
 HY32_HYT = 16
 HY32_DC = 32
+HY32_PKH = 64           # pkh PKH (P32_ bit 6): packed chain CTAs, m = HY['pkh_m'] (_pkh32_sched)
 
 
 def _dd20(ch, cu, H):
@@ -622,6 +623,8 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p41=
     (HY['routed'] says why).  Mirrors _hy_sched (entries built once per (key, arm, options, plan); a captured graph keeps pointing at
     its plan tensors and buffer; header and counters rewritten on every eager call, reused unchanged under capture)."""
     soff, schain, spt0, sptn, ssrc, sdst = plan
+    if p32 & HY32_PKH:
+        return _pkh32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37, p40, p41)     # pkh PKH: the packed plan (own keys)
     mask = (p31 >> 2) & 31
     dc = bool(p32 & HY32_DC)
     opt = (str(HY["ring"]), int(HY["slots"]), int(HY["groups"]))
@@ -714,6 +717,114 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p41=
     HY["last"] = ent
     HY.setdefault("fast", {})[fk] = dict(t=fz, v=tuple(t_._version for t_ in fz), ent=ent, ptr=ckey, npc=npc)
     return ent["sched"] + (ent["p31"], ent["p32"])
+
+def _pkh32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p41=0):
+    """pkh PKH (P32_ bit 6 on the WS v2 hybrid): _hy32_sched's packed form.  The (sequence, head) chains are rebuilt from cu (k8's plan,
+    which may cut chains, is not used); persistent/hyplan32.build_packed LPT-packs them as whole chains onto m = HY['pkh_m'] chain CTAs
+    and runs the other SMs as servers (ssrc = the unit's CTA position, header H_PKN + j = CTA j's chunks); the plan must pass
+    emulate_packed before it is launched.  Entries are built once per (key, arm, m, options, cu) and keyed by m too (pkey / fk / ckey /
+    bkey), so a captured graph never aliases another m's plan tensors or buffer; header + counters rewritten on eager calls, reused under
+    capture.  Not routable -> the k8 launch (p31 = p32 = 0; HY['routed'] says why), as _hy32_sched."""
+    from ..persistent import hyplan32 as _hpk          # the shared PKH planner (pure python; same constants as _hp32)
+    soff, schain, spt0, sptn, ssrc, sdst = plan
+    mask = (p31 >> 2) & 31
+    opt = (str(HY["ring"]), int(HY["slots"]), int(HY["groups"]))
+    m = int(HY.get("pkh_m") or 0)
+    warm = ((int(p37) >> 1) & 7) if (int(p37) & 1) else 0
+    if (int(p40) & 4096) or (p32 & HY32_DC) or int(p41):
+        raise ValueError("pkh PKH: the WS k8 v2 hybrid only (no RAH / DC / CP-H)")
+    pkey = ("pkh", HY["key"], p31, p32, int(p37), m, opt, soff.data_ptr(), schain.data_ptr(), sptn.data_ptr(), cu_t.data_ptr())
+    if torch.cuda.is_current_stream_capturing():
+        ent = HY["bufs"].get(HY["ptr"].get(pkey))
+        if ent is None:
+            raise RuntimeError("pkh: run the arm eagerly before CUDA graph capture")
+        return ent["sched"] + (ent["p31"], ent["p32"])
+    fz = (soff, schain, spt0, sptn, ssrc, sdst, cu_t)
+    fk = ("fastpkh", HY["key"], p31, p32, int(p37), m, opt) + tuple(id(t_) for t_ in fz)
+
+    def _write(ent):
+        buf = ent["sched"][7]
+        w32 = buf.view(-1).view(torch.int32)
+        w64 = buf.view(-1).view(torch.int64)
+        assert ent["npc"] <= _hpk.HDR_OFF // 8, "pkh: the DUMP base table below the header holds <= 2048 chain pieces"
+        w64[:ent["npc"]].copy_(ent["bases"])
+        hw = _hpk.HDR_OFF // 4
+        w32[hw:hw + _hpk.HDR_W].copy_(ent["hdr"])
+        w32[ent["lay"]["cnt"] // 4:ent["lay"]["ring"] // 4].zero_()
+        HY["meta"][HY["key"]] = ent["meta"]
+        HY["last"] = ent
+
+    if HY.get("fast_eager", True):
+        fe = HY.setdefault("fast", {}).get(fk)
+        if fe is not None and all(a_ is b_ and a_._version == v_ for a_, b_, v_ in zip(fe["t"], fz, fe["v"])):
+            ent = fe["ent"]
+            HY["ptr"][pkey] = fe["ptr"]
+            HY["fast_hits"] = HY.get("fast_hits", 0) + 1
+            if ent.get("lay") is None:
+                return ent["sched"] + (0, 0)
+            _write(ent)
+            return ent["sched"] + (ent["p31"], ent["p32"])
+    cu = cu_t.tolist()
+    lens = [cu[s_ + 1] - cu[s_] for s_ in range(len(cu) - 1)]
+    nchain = len(lens) * H
+    sm = _sm_count(dev)
+    why = None
+    if not (p31 & 1) or mask == 0:
+        why = "no served instance"
+    elif m < 1:
+        why = "HY['pkh_m'] unset"
+    elif warm < 1:
+        why = "needs WS (P37_ J0 >= 1)"
+    elif not full_chunks or any(L_ <= 0 or L_ % _hpk.C for L_ in lens):
+        why = "a sequence is not whole 32-token chunks"
+    elif opt[2] != 1:
+        why = "groups != 1"
+    elif nchain > _hpk.PKH_MAX_PIECES:
+        why = f"{nchain} chains > {_hpk.PKH_MAX_PIECES} (DUMP base table)"
+    elif sm - min(m, nchain) < max(1, int(HY["min_srv"])):
+        why = f"{sm - min(m, nchain)} server SMs < {HY['min_srv']}"
+    else:
+        try:
+            _hpk.ring_params(opt[0], mask, opt[1])
+        except ValueError as ex:
+            why = f"ring options invalid ({ex})"
+    if why is not None:
+        HY["routed"][HY["key"]] = dict(why=f"PKH not routable ({why}): k8", nch=nchain, sm=sm, pkh_m=m)
+        ent = dict(sched=(soff, schain, spt0, sptn, ssrc, sdst, G, _dummy_exp(dev)[1]), p31=0, p32=0)
+        HY["ptr"][pkey] = ("k8pkh", pkey)
+        HY["bufs"][("k8pkh", pkey)] = ent
+        HY.setdefault("fast", {})[fk] = dict(t=fz, v=tuple(t_._version for t_ in fz), ent=ent, ptr=("k8pkh", pkey), npc=0)
+        return ent["sched"] + (0, 0)
+    ckey = ("entpkh", HY["key"], p31, p32, int(p37), m, opt, H, tuple(cu))
+    ent = HY["bufs"].get(ckey)
+    if ent is None:
+        chain_ids = list(range(nchain))
+        P = _hpk.build_packed(chain_ids, [lens[c_ // H] for c_ in chain_ids], sm, mask, m, opt[0], opt[1], warm, 0,
+                              min_srv=HY["min_srv"])
+        e = _hpk.emulate_packed(P)
+        if not e["ok"]:
+            raise RuntimeError(f"pkh: the packed plan fails emulation: {e['errors'][:3]}")
+        lay = P["layout"]
+        rows = (lay["total"] + 639) // 640 + 1
+        bkey = ("buf", HY["key"], "pkh", P["m"], P["npc"], tuple(P["chunks"]))
+        buf = HY["bufs"].get(bkey)
+        if buf is None or buf.shape[0] < rows or buf.device != dev:
+            buf = torch.zeros(rows, 160, dtype=torch.float32, device=dev)
+            HY["bufs"][bkey] = buf
+        i32 = lambda x: torch.tensor(x, dtype=torch.int32, device=dev)
+        sched = (i32(P["soff"]), i32(P["schain"]), i32(P["spt0"]), i32(P["sptn"]), i32(P["ssrc"]), i32(P["sdst"]), sm, buf)
+        meta = dict(nch=P["nch"], nsrv=P["nsrv"], wr=P["D"], ring=P["ring"], groups=1, dc=False, mask=mask, mode="pkh", f=P["f"],
+                    served=P["served_chunks"], total=P["total_chunks"], srv_min=min(P["srv_chunks"]), srv_max=max(P["srv_chunks"]),
+                    units=len(P["schain"]) - P["npc"], ring_bytes_used=P["ring_bytes_used"], layout=lay, grid=sm, warm=warm,
+                    pkh_m=P["m"], npc=P["npc"], makespan=P["makespan"], ppc=P["ppc"], first_min=P["first_min"])
+        ent = dict(sched=sched, p31=p31, p32=p32, meta=meta, hdr=i32(P["hdr"]), npc=P["npc"],
+                   bases=torch.tensor(P["bases"], dtype=torch.int64, device=dev), lay=lay)
+        HY["bufs"][ckey] = ent
+    _write(ent)
+    HY["ptr"][pkey] = ckey
+    HY.setdefault("fast", {})[fk] = dict(t=fz, v=tuple(t_._version for t_ in fz), ent=ent, ptr=ckey, npc=ent["npc"])
+    return ent["sched"] + (ent["p31"], ent["p32"])
+
 
 # f35 SEP (P35_ 1, the 4th cell): k8 chain + a TIRx-style SEPARATE prep kernel (f = 1, no L2 ring).  Two launches of ONE compiled kernel
 # (the DC v2 hybrid + SEP): the PREP launch (grid = SMs - chains, plan = hyplan32's server units, header NCH = 0: every CTA a server, each
@@ -990,6 +1101,8 @@ def _launch_forward(
             soff, schain, spt0, sptn, ssrc, sdst, G, expt, p31, p32 = _hy32_sched((soff, schain, spt0, sptn, ssrc, sdst), cu_t,
                                                                                   H, dev, int(p31), int(p32), bool(full_chunks), G,
                                                                                   int(p37), int(p40), int(p41))
+            if int(p32) & HY32_PKH:
+                has_split = False       # pkh PKH: the packed plan has whole chains only (k8's split hand-offs are not in it)
             if (int(p40) & 4096) and not int(p31):
                 # rah RAH: routing sent the launch back to k8 -> RA (a REPLAY-only body otherwise) goes too
                 p40 = 0

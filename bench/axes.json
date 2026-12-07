@@ -1,0 +1,1639 @@
+{
+ "note": "3-axis minimal sweep (12-05, ksc/plan/axes/AXES_SWEEP.md 4.3): per row, arms at different (f, lambda, N) points and on both generator modules, timed in the same rounds; levers = the arm's axis point (f = r / 5, lam, N, module).  Run: python bench/ablation.py --ladders bench/axes.json --no-sota --no-prec --vs-den U3 (12-06): the steps on persistent_cph and their denominators / ctrl / pairs are the '<key>@cph' aliases (the old entries); the bare keys moved to persistent (byte-identical cubins, tests/xmod.py).",
+ "rows": [
+  {
+   "row": "ax A H32 8K",
+   "lens": [
+    8192
+   ],
+   "H": 32,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x5rnq1_w3@cph",
+   "group": "A",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@persistent",
+     "step": "persistent RA r5 (same knobs)",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA r5 + WTM/E",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "persistent RA+lz r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "route: + SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "cph k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax A H16 8K",
+   "lens": [
+    8192
+   ],
+   "H": 16,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x5rnq1_w3@cph",
+   "group": "A",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@persistent",
+     "step": "persistent RA r5 (same knobs)",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA r5 + WTM/E",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "persistent RA+lz r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "route: CP N2",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 2,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1a_x5mnq1_w2@2",
+     "step": "cph k8 CP-H N2",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 2,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax B H24 8K",
+   "lens": [
+    8192
+   ],
+   "H": 24,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+   "group": "B",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "H32 route",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz no SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "H16 route: CP N2",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 2,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax B H40 8K",
+   "lens": [
+    8192
+   ],
+   "H": 40,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+   "group": "B",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "H32 route",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz no SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5 (H48 route)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "cph k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax B H48 8K",
+   "lens": [
+    8192
+   ],
+   "H": 48,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x5rnq1_w3@cph",
+   "group": "B",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "route: cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "cph k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3|f=4",
+     "step": "persistent RA r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "persistent RA+lz SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax B H64 8K",
+   "lens": [
+    8192
+   ],
+   "H": 64,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x4m_w2@cph",
+   "group": "B",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:x4m_w2@cph",
+     "step": "route: cph k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "cph k8 r4 q1",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x3mnq1_w2@cph",
+     "step": "cph k8 r3",
+     "levers": {
+      "f": 0.6,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3|f=4",
+     "step": "persistent RA r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3|f=3",
+     "step": "persistent RA r3",
+     "levers": {
+      "f": 0.6,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax B H96 8K",
+   "lens": [
+    8192
+   ],
+   "H": 96,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:x2mq1_w2@cph",
+   "group": "B",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:x2mq1_w2@cph",
+     "step": "route: cph k8 r2",
+     "levers": {
+      "f": 0.4,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x3mnq1_w2@cph",
+     "step": "cph k8 r3",
+     "levers": {
+      "f": 0.6,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "cph k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3|f=3",
+     "step": "persistent RA r3",
+     "levers": {
+      "f": 0.6,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3|f=2",
+     "step": "persistent RA r2",
+     "levers": {
+      "f": 0.4,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax C H4 2K",
+   "lens": [
+    2048
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2@cph",
+   "ctrl": "cph:v1anf_x5rnq1_w3@4",
+   "group": "C",
+   "note": "",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "route: CP-H k8 N4",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1a_x5rnq1_w3@4",
+     "step": "CP-H k8 N4 (compose fused)",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "CP-H k8 N6",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il",
+     "step": "PH RA+lz N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:2:1:il",
+     "step": "PH RA+lz N6u",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 6,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "pad:x4mq1_w2@cph",
+     "step": "N1 k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax C H4 4K",
+   "lens": [
+    4096
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2@cph",
+   "ctrl": "cph:v1anf_x5mnq1_w2@6",
+   "group": "C",
+   "note": "",
+   "steps": [
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "route: CP-H k8 N6",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "CP-H k8 N4",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il",
+     "step": "PH RA+lz N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:6u:1:2:1:il",
+     "step": "PH RA+lz N6u",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 6,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:8:1:2:1:il",
+     "step": "PH RA+lz N8",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 8,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "pad:x4mq1_w2@cph",
+     "step": "N1 k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax C H4 8K",
+   "lens": [
+    8192
+   ],
+   "H": 4,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2@cph",
+   "ctrl": "ph:6u:1:2:1:il",
+   "group": "C",
+   "note": "",
+   "steps": [
+    {
+     "spec": "ph:6u:1:2:1:il",
+     "step": "route: PH RA+lz N6u",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 6,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:4:0:2:0:il",
+     "step": "PH RA+lz N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "CP-H k8 N4",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5mnq1_w2@6",
+     "step": "CP-H k8 N6",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 6,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "pad:x4mq1_w2@cph",
+     "step": "N1 k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax C H8 4K",
+   "lens": [
+    4096
+   ],
+   "H": 8,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "sf:3:on:p3x4",
+   "group": "C",
+   "note": "",
+   "steps": [
+    {
+     "spec": "sf:3:on:p3x4",
+     "step": "route: SF RA+lz N3",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 3,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:3:onF:base",
+     "step": "SF RA (frame off) N3",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 3,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:4:on:p3x",
+     "step": "SF RA+lz N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1a_x4mq1_w2@4",
+     "step": "CP-H k8 r4 N4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x4mq1_w2@4",
+     "step": "CP-H k8 r4 N4 nf",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "N1 k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax C H2 2K",
+   "lens": [
+    2048
+   ],
+   "H": 2,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "pad:x4mq1_w2@cph",
+   "ctrl": "ph:4:0:2:0:il",
+   "group": "C",
+   "note": "",
+   "steps": [
+    {
+     "spec": "ph:4:0:2:0:il",
+     "step": "route: PH RA+lz N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "ph:8:0:2:0:ls",
+     "step": "PH RA+lz N8",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 8,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x5rnq1_w3@4",
+     "step": "CP-H k8 N4",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "pad:x4mq1_w2@cph",
+     "step": "N1 k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax D mix8k H16",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 16,
+   "h0": "mixed",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:k8dhs@cph",
+   "group": "D",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:k8dhs@cph",
+     "step": "router: k8dhs (f 0)",
+     "levers": {
+      "f": 0,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5mnq1_w2@cph",
+     "step": "k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x3mnq1_w2@cph",
+     "step": "k8 r3",
+     "levers": {
+      "f": 0.6,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x2mq1_w2@cph",
+     "step": "k8 r2",
+     "levers": {
+      "f": 0.4,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5mnq1_w3",
+     "step": "persistent RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax D mix8k H32",
+   "lens": [
+    3008,
+    2048,
+    1216,
+    960,
+    640,
+    320,
+    128,
+    64
+   ],
+   "H": 32,
+   "h0": "mixed",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:k8dhs@cph",
+   "group": "D",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:k8dhs@cph",
+     "step": "router: k8dhs (f 0)",
+     "levers": {
+      "f": 0,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x2mq1_w2@cph",
+     "step": "k8 r2",
+     "levers": {
+      "f": 0.4,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5mnq1_w3",
+     "step": "persistent RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax D A2 H8 16K",
+   "lens": [
+    12288,
+    2048,
+    1024,
+    1024
+   ],
+   "H": 8,
+   "h0": "mixed",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:rahWTME_x5mnq1_w3",
+   "group": "D",
+   "note": "",
+   "steps": [
+    {
+     "spec": "route:rahWTME_x5mnq1_w3",
+     "step": "route (old table, 1.30 x SOTA)",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:k8dhs@cph",
+     "step": "k8dhs (f 0)",
+     "levers": {
+      "f": 0,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5mnq1_w2@cph",
+     "step": "k8 r5 w2",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5mnq1_w3@cph",
+     "step": "k8 r5 w3",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax E H8 8K absent",
+   "lens": [
+    8192
+   ],
+   "H": 8,
+   "h0": "absent",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "cph:v1a_x4mq1_w2@4",
+   "group": "E",
+   "note": "",
+   "steps": [
+    {
+     "spec": "cph:v1a_x4mq1_w2@4",
+     "step": "old route: CP-H k8 r4 N4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:4:onF:p3x",
+     "step": "h0 route: SF RA N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:4:on:p3x",
+     "step": "SF RA+lz N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "N1 k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax E H16 32K absent",
+   "lens": [
+    32768
+   ],
+   "H": 16,
+   "h0": "absent",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "cph:v1a_x5mnq1_w2@2",
+   "group": "E",
+   "note": "",
+   "steps": [
+    {
+     "spec": "cph:v1a_x5mnq1_w2@2",
+     "step": "old route: CP-H k8 N2",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 2,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cp:cp2SJ_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "h0 route: CP N2 RA+lz",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 2,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "N1 RA+lz",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax F H24 2K",
+   "lens": [
+    2048
+   ],
+   "H": 24,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:lzf5dx_rahWTME_x5rnq1_w4",
+   "group": "F",
+   "note": "axes2: boundary cells at other T (12-05, after axes1)",
+   "steps": [
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz (H24 8K best)",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz + SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax F H24 16K",
+   "lens": [
+    16384
+   ],
+   "H": 24,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:lzf5dx_rahWTME_x5rnq1_w4",
+   "group": "F",
+   "note": "axes2: boundary cells at other T (12-05, after axes1)",
+   "steps": [
+    {
+     "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz (H24 8K best)",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz + SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax F H40 2K",
+   "lens": [
+    2048
+   ],
+   "H": 40,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:rah_x5rnq1_w3@cph",
+   "group": "F",
+   "note": "axes2: boundary cells at other T (12-05, after axes1)",
+   "steps": [
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5 (H40 8K best)",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz + SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax F H40 16K",
+   "lens": [
+    16384
+   ],
+   "H": 40,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "route:rah_x5rnq1_w3@cph",
+   "group": "F",
+   "note": "axes2: boundary cells at other T (12-05, after axes1)",
+   "steps": [
+    {
+     "spec": "route:rah_x5rnq1_w3@cph",
+     "step": "cph RA r5 (H40 8K best)",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:SRQH_lzf5dx_rahWTME_x5rnq1_w4",
+     "step": "RA+lz + SRQH",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:rahWTME_x5rnq1_w3",
+     "step": "persistent RA r5",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 1,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x5rnq1_w3@cph",
+     "step": "cph k8 r5",
+     "levers": {
+      "f": 1,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  },
+  {
+   "row": "ax F H8 4K rerun",
+   "lens": [
+    4096
+   ],
+   "H": 8,
+   "h0": "random",
+   "sota": "-",
+   "denominator": "route:k8@cph",
+   "ctrl": "sf:3:on:p3x4",
+   "group": "F",
+   "note": "axes2: rerun of ax C H8 4K (its ctrl drift was 3 %)",
+   "steps": [
+    {
+     "spec": "sf:3:on:p3x4",
+     "step": "route: SF RA+lz N3",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 3,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:3:onF:base",
+     "step": "SF RA (frame off) N3",
+     "levers": {
+      "f": 1,
+      "lam": "RA",
+      "N": 3,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "sf:4:on:p3x",
+     "step": "SF RA+lz N4",
+     "levers": {
+      "f": 1,
+      "lam": "RA+lz",
+      "N": 4,
+      "module": "persistent"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1a_x4mq1_w2@4",
+     "step": "CP-H k8 r4 N4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "cph:v1anf_x4mq1_w2@4",
+     "step": "CP-H k8 r4 N4 nf",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 4,
+      "module": "persistent_cph"
+     },
+     "single": true
+    },
+    {
+     "spec": "route:x4mq1_w2@cph",
+     "step": "N1 k8 r4",
+     "levers": {
+      "f": 0.8,
+      "lam": "k8",
+      "N": 1,
+      "module": "persistent_cph"
+     },
+     "single": true
+    }
+   ]
+  }
+ ]
+}

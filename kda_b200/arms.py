@@ -3,10 +3,16 @@
 An arm is one point of the design space: a world (route / cp / ph / cph) plus the persistent kernel's knob word values
 (KNOBS p2 ... p43, see persistent/forward.py) and its hybrid plan settings (HY: workspace key, ring, slots, groups, ...); `module` names the
 generator module (persistent / persistent_cph; default: persistent_cph for the cph / cph0 worlds, else persistent).
+U3 (12-06, ksc/plan/unify/U3_BUILD_NOTES.md): every route / pad arm runs on `persistent` (same knobs, P42_ 0, hy ramp 0 / srv_cap 0 /
+si False written out: the persistent host reads them and None would keep the previous arm's values; "sg": false: no P44_ SG path, GDN
+inputs keep the v-1 host expansion as on persistent_cph); '<key>@cph' is the old persistent_cph entry of a moved key (comparison /
+rollback; tests/xmod.py: byte-identical cubins, identical launches); '<key>@persistent' are the U2a twins (= '<key>' but SG open; the cph
+RAH arm route:rah_x5rnq1_w3 moved with its P40_ bit 12 -> 31).  Only the CP-H worlds stay on persistent_cph (cph: P41_, U2b; cph0).
 To try another point, copy an entry in arms.json and change knobs, or switch named levers (levers.json) with with_levers(); every lever of
 the generator stays switchable."""
 import contextlib
 import copy
+import math
 import json
 import pathlib
 
@@ -56,9 +62,27 @@ def with_levers(spec, **levers):
             r = int(val)
             assert 0 <= r <= 5, r
             kn["p31"] = (1 | (((1 << r) - 1) << 2)) if r else 0
-            kn["p32"] = 15 if r else 0
+            kn["p32"] = (15 | (int(kn.get("p32") or 0) & 64)) if r else 0     # pkh: a hybrid keeps the PKH bit (P32_ bit 6)
         elif name == "slots":
             hy["slots"] = int(val)
+        elif name == "pkh":
+            # pkh PKH: m chain CTAs (P32_ bit 6 + hy pkh_m) on a WS v2 hybrid of persistent_cph or (U2a) persistent; 0 = off.  pkh4: on
+            # persistent also the RAH arm (p40 RA | RAH 2147485696, e.g. rahWTME_x5mnq1_w3; its hy ramp 3 is kept)
+            mm = int(val or 0)
+            if mm and (m not in ("persistent_cph", "persistent") or not int(kn.get("p32") or 0) & 1 or not int(kn.get("p37") or 0) & 1
+                       or int(kn.get("p40") or 0) not in ((0, 2147485696) if m == "persistent" else (0,))
+                       or (m == "persistent" and any(int(kn.get(w) or 0) for w in ("p42", "p43", "p44")))):
+                raise ValueError("pkh: on a WS v2 hybrid (p32 V2, p37 WS; no RA, or on persistent RA | RAH p40 2147485696; persistent: no "
+                                 "p42 / p43 / p44 word)")
+            if mm and m == "persistent":
+                for k, v in (("ramp", 0), ("srv_cap", 0), ("si", False)):
+                    if hy.get(k) is None:
+                        hy[k] = v              # U2a: the persistent host reads them (None would keep the previous arm's values)
+            kn["p32"] = (int(kn.get("p32") or 0) | 64) if mm else (int(kn.get("p32") or 0) & ~64)
+            if mm:
+                hy["pkh_m"] = mm
+            else:
+                hy.pop("pkh_m", None)
         elif lv["kind"] == "field":
             if lv["field"] not in a:
                 raise ValueError(f"{name}: world {a['world']} has no field {lv['field']}")
@@ -99,13 +123,37 @@ def old_spec(lens, H, h0=True):
     return _WIDE.get((tuple(int(x) for x in lens), int(H), bool(h0)))
 
 
+def granule(spec):
+    """the token multiple a B = 1 call of arm `spec` needs (ph: equal pieces of whole 32-token chunks; cph: N pieces of whole 64-token
+    windows; the rest: whole 64-token chunks)"""
+    a = arm(spec)
+    w, N = a["world"], int(a.get("N") or 1)
+    if w == "ph" and not a.get("phu"):
+        return math.lcm(64, 32 * N)
+    if w in ("cph", "cph0"):
+        return 64 * N
+    return 64
+
+
+def route_b1_padded(H, T):
+    """(spec, Tp) for one sequence of T tokens with no measured routes.json cell at T: the arm of the nearest measured cell of the same H
+    (log distance; ties -> the shorter cell), and T padded up to that arm's granule.  Pad tokens are identity tokens (k = 0, decay 1:
+    e2e/pack_inputs.py), so the call is exact.  None when H has no cells."""
+    cells = [c for c in ROUTES if c["H"] == H]
+    if not cells:
+        return None
+    c = min(cells, key=lambda c: (abs(math.log(c["T"] / T)), c["T"]))
+    g = granule(c["spec"])
+    return c["spec"], -(-int(T) // g) * g
+
+
 UNALIGNED = "route:k8bet"      # any sequence length not a multiple of 64, H divisible by 8 (measured: 8 x 1000 at H8 / H32)
 
 
 def route_batch(lens, H, h0=True):
     """the routed arm spec of a call: a routes_old.json row, else B = 1: routes.json, else B > 1: the batch router (batch.route) when
-    its arm is in arms.json (route world); a call with any length that is not a multiple of 64 and no measured row goes to k8bet
-    (UNALIGNED); None when nothing applies"""
+    its arm is in arms.json (route world; a steps 1-6 RA name rah_<x> runs as rahWTME_<x>: batch.arm_of); a call with any length that is
+    not a multiple of 64 and no measured row goes to k8bet (UNALIGNED); None when nothing applies"""
     s = old_spec(lens, H, h0)
     if s is not None:
         return s
@@ -114,7 +162,7 @@ def route_batch(lens, H, h0=True):
     if len(lens) == 1:
         return route_of(H, int(lens[0]))
     from . import batch
-    s = "route:" + batch.route(list(lens), H, h0)["arm"]
+    s = "route:" + batch.arm_of(batch.route(list(lens), H, h0)["arm"])
     return s if s in ARMS else None
 
 
@@ -145,3 +193,5 @@ def reset_row(F):
     for k in ("bufs", "ptr", "meta"):
         if isinstance(F.REPLAY.get(k), dict):
             F.REPLAY[k].clear()
+    from . import hylife
+    hylife.reset(F)                              # HY lifetime registry (plans keep their own workspaces until they are freed)

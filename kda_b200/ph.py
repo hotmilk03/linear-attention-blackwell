@@ -1,6 +1,8 @@
 """PH world: pieces as heads.  A short-H call (H <= 4) is cut into N pieces per head; the N H pieces run as 2 N H kernel heads of one
 persistent launch (main piece states + transfer matrices), then the r5a fused3 back end (corr.R5Corr.launch3) composes the piece
-states and corrects the output rows.  MapPass: equal pieces; MapPassU: unequal pieces ('u')."""
+states and corrects the output rows.  MapPass: equal pieces; MapPassU: unequal pieces ('u').  Arm field back = 'cp2' / 'cp2m'
+(default off): CP-H's cp_compose2 on the PH layout + a correction-only fused3x launch instead (ph_cp2.py, U2b candidate c); back =
+'cp2x' / 'cp2x2' / 'cp2x4': the same compose + the TMA correction cpx (csrc/cpx_corr.cu, ksc/plan/e2e/CORR_KERNEL.md)."""
 import ctypes
 
 from . import arms as AR
@@ -92,6 +94,13 @@ def piece_of(j, HN, N):
     return (j - (j >= HN) * HN) % N
 
 
+def lay_heads(A_dst, dt_dst, A_log, dt_bias, H, N):
+    """the per-kernel-head gate parameters of a PH pass, in place (no allocation, no host sync: CUDA-graph capturable): kernel head
+    j = r H N + h N + p (r 0 main, 1 transfer) gets head h's A_log / dt_bias -- the values MapPass / MapPassU lay out at construction"""
+    A_dst.view(2, H, N).copy_(A_log.reshape(1, H, 1).expand(2, H, N))
+    dt_dst.view(2, H, N, D).copy_(dt_bias.reshape(1, H, 1, D).expand(2, H, N, D))
+
+
 class MapPassU:
     """one (T, H, N, bases) row of the PH-map pass with unequal pieces on fork module F; kernel heads H' = 2 H N"""
 
@@ -134,7 +143,9 @@ class MapPassU:
 
 
 class PHCall:
-    """one PH arm on one (T, H) call: prep -> persistent pass -> fused3 back end.  out [1, T, H, 128] bf16, st [1, H, 128, 128] fp32"""
+    """one PH arm on one (T, H) call: prep -> persistent pass -> fused3 back end.  out [1, T, H, 128] bf16, st [1, H, 128, 128] fp32.
+    Arm field back = 'cp2' | 'cp2m' (default off): cp_compose2 + a correction-only fused3x instead (ph_cp2.PHBackCP2; the pass writes
+    its final states into that back end's compose workspace, st is a view of it)"""
     _corr = {}
 
     def __init__(s, torch, F, a, inp, st0, T, h0=True):
@@ -143,17 +154,33 @@ class PHCall:
         s.torch, s.F, s.a, s.inp, s.st0 = torch, F, a, inp, (st0 if h0 else None)
         N, phu = a["N"], a["phu"]
         dev = inp[0].device
-        k = (a["fstep"], a["xh"], a["order"])
-        if k not in PHCall._corr:
-            PHCall._corr[k] = R5.R5Corr(dev, compose=2, fused=True, il=True, fstep=a["fstep"], xh=a["xh"], order=a["order"])
-        s.c = c = PHCall._corr[k]
-        if a["fstep"] == 3 and 8 * H * (N - 1) > min(2 * c.n_sm, c.resident3):
-            raise RuntimeError(f"scan grid {8 * H * (N - 1)} > co-resident {min(2 * c.n_sm, c.resident3)}")
+        s.back = a.get("back") or ""
+        if not s.back:
+            k = (a["fstep"], a["xh"], a["order"])
+            if k not in PHCall._corr:
+                PHCall._corr[k] = R5.R5Corr(dev, compose=2, fused=True, il=True, fstep=a["fstep"], xh=a["xh"], order=a["order"])
+            s.c = c = PHCall._corr[k]
+            if a["fstep"] == 3 and 8 * H * (N - 1) > min(2 * c.n_sm, c.resident3):
+                raise RuntimeError(f"scan grid {8 * H * (N - 1)} > co-resident {min(2 * c.n_sm, c.resident3)}")
         s.mp = MapPassU(torch, F, inp, T, H, N, cuts(T, N)) if phu else MapPass(torch, F, inp, T, H, N)
         s.T, s.H, s.N = T, H, N
         s.out = torch.empty(1, T, H, D, dtype=torch.bfloat16, device=dev)
+        if s.back:
+            s.pa = (s.mp.L, H * N, list(s.mp.bases)) if phu else (s.mp.L, H * N)
+            from .ph_cp2 import PHBackCP2
+            s.b2 = PHBackCP2(torch, dev, H, T, N, s.pa, kind=s.back)
+            s.c = s.b2.r5
+            s.mp.fin = s.b2.pool
+            s.sbuf, s.st = None, s.b2.st
+            return
         s.sbuf, s.st = torch.zeros(max(1, N - 2), H, D, D, device=dev), torch.zeros(1, H, D, D, device=dev)
         s.pa = (s.mp.L, H * N, list(s.mp.bases)) if phu else (s.mp.L, H * N)
+        s.pl3 = None                       # the fused3 plan this call launches with (taken at the first correct(): PlanLRU-safe, see corr.py)
+
+    def refresh(s):
+        """reuse with new inputs (kda_b200.api: the reuse contract): q / k / v / g / beta and h0 are read in place on every call (beta and
+        h0 through ph_prep); only A_log / dt_bias are laid out per kernel head at construction -> lay them out again from s.inp"""
+        lay_heads(s.mp.A, s.mp.dt, s.inp[5], s.inp[6], s.H, s.N)
 
     def main(s):
         s.mp.prep(s.inp, s.st0)
@@ -161,7 +188,11 @@ class PHCall:
             s.mp.run(s.inp)
 
     def correct(s):
-        s.c.launch3(s.mp.out, s.out, s.mp.fin, s.sbuf, s.st, s.H, s.T, s.N, s.torch.cuda.current_stream().cuda_stream, ph=s.pa)
+        if s.back:
+            return s.b2.launch(s.mp.out, s.out, s.torch.cuda.current_stream().cuda_stream)
+        if s.pl3 is None:                  # the call holds its plan: the shared cache (R5Corr.plans, an LRU) may evict the key under T churn
+            s.pl3 = s.c.plan3(s.H, s.T, s.N, s.pa)
+        s.c.launch3(s.mp.out, s.out, s.mp.fin, s.sbuf, s.st, s.H, s.T, s.N, s.torch.cuda.current_stream().cuda_stream, ph=s.pa, pl=s.pl3)
 
     def __call__(s):
         s.main()

@@ -77,11 +77,10 @@
      "spec": "route:rahWTME_x5rnq1_w3",
      "step": "+ WTM + E (start-up stagger, early VFULL wait, ramp 3)",
      "levers": {
-      "wtm_e": true,
-      "generator": "persistent"
+      "wtm_e": true
      },
-     "single": false,
-     "note": "the step also changes the generator: RA re-encoded (p40 bit 12 -> 31) on the current generator, hy srv_cap / si set; the chain-legs row separates the two"
+     "single": true,
+     "note": "U3: WTM + E alone (route:rah_x5rnq1_w3 moved to persistent, byte-identical kernel); before U3 the step also changed the generator (RA re-encoded p40 bit 12 -> 31, hy srv_cap / si set)"
     },
     {
      "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
@@ -191,11 +190,10 @@
      "spec": "route:rahWTME_x5rnq1_w3",
      "step": "+ WTM + E (start-up stagger, early VFULL wait, ramp 3)",
      "levers": {
-      "wtm_e": true,
-      "generator": "persistent"
+      "wtm_e": true
      },
-     "single": false,
-     "note": "the step also changes the generator: RA re-encoded (p40 bit 12 -> 31) on the current generator, hy srv_cap / si set; the chain-legs row separates the two"
+     "single": true,
+     "note": "U3: WTM + E alone (route:rah_x5rnq1_w3 moved to persistent, byte-identical kernel); before U3 the step also changed the generator (RA re-encoded p40 bit 12 -> 31, hy srv_cap / si set)"
     },
     {
      "spec": "route:lzf5dx_rahWTME_x5rnq1_w4",
@@ -294,9 +292,11 @@
      "step": "CP-H v0 (FOLD: 2N - 1 head blocks, CP v2 compose + folded correction), N 4",
      "levers": {
       "cph": true,
-      "N": 4
+      "N": 4,
+      "generator": "persistent_cph"
      },
-     "single": true
+     "single": false,
+     "note": "U3: route:x4mq1_w2 moved to persistent, cph0:x4mq1_w2@4 stays on persistent_cph -> a generator change, not a single lever"
     },
     {
      "spec": "cph:v1a_x4mq1_w2@4",
@@ -710,11 +710,10 @@
      "spec": "route:rah_x5rnq1_w3@persistent",
      "step": "+ RA on the current generator",
      "levers": {
-      "ra": true,
-      "generator": "persistent"
+      "ra": true
      },
-     "single": false,
-     "note": "RA's encoding exists on the current generator only from here; the chain steps before run on persistent_cph"
+     "single": true,
+     "note": "U3: RA alone (route:x5rnq1_w3 and the chain steps before moved to persistent); before U3 the step also changed the generator (RA's encoding existed on persistent only)"
     },
     {
      "spec": "route:rahWTME_x5rnq1_w3",

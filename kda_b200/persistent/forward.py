@@ -29,10 +29,9 @@ import cuda.bindings.driver as cuda_driver
 import cutlass
 import torch
 from cutlass import cute
-from cutlass.cute.runtime import from_dlpack
+from cutlass.cute.runtime import from_dlpack, make_fake_tensor
 
 from . import kernel as _k
-from . import s4plan as _sp
 from . import hyplan as _hp
 from . import hyplan32 as _hp32
 from flashinfer.jit.cute_dsl_core import build_and_load_cute_dsl_kernel
@@ -124,6 +123,8 @@ def _get_compiled(
     p40: int = 0,
     p42: int = 0,
     p43: int = 0,
+    p44: int = 0,
+    qkv_ts=None,
 ):
     key = (
         ("tp", int(trace)),
@@ -191,6 +192,13 @@ def _get_compiled(
         gate_roll,
         partial_tma,
     )
+    if int(p44):
+        key = key + (("p44", int(p44)),)       # gdn G2a P44_ (0: the key as before)
+    if qkv_ts is not None:
+        # GDN L2: the stride-specialised variant -- q / k / v token strides (elements) are static in this kernel (None: compact, the
+        # key as before)
+        qkv_ts = tuple(int(x) for x in qkv_ts)
+        key = key + (("ts", qkv_ts),)
     entry = _COMPILED.get(key)
     if entry is None:
         if torch.cuda.is_current_stream_capturing():
@@ -208,6 +216,12 @@ def _get_compiled(
         k = torch.empty(T, Hin, D, dtype=bf, device=dev)
         v = torch.empty(T, Hin, D, dtype=bf, device=dev)
         g = torch.empty(T, Hin, D, dtype=bf, device=dev)
+        if int(p44) & 1:
+            g = torch.empty(T, H, dtype=bf, device=dev)      # gdn G2a SG: the scalar gate z [T, H]
+        if (int(p44) >> 4) & 1:
+            # G2b GVM (P44_ bit 4, GVR = bits 5-8): q / k carry H_qk = H / GVR heads (the key holds p44, hence GVR)
+            q = torch.empty(T, H // ((int(p44) >> 5) & 15), D, dtype=bf, device=dev)
+            k = torch.empty(T, H // ((int(p44) >> 5) & 15), D, dtype=bf, device=dev)
         beta = torch.empty(T, H, dtype=bf, device=dev)
         alog = torch.empty(H, dtype=torch.float32, device=dev)
         dtb = torch.empty(H, D, dtype=torch.float32, device=dev)
@@ -234,12 +248,18 @@ def _get_compiled(
         expt = torch.empty(H * nc2, 160, dtype=torch.float32, device=dev)
         stream = cuda_driver.CUstream(torch.cuda.current_stream(dev).cuda_stream)
 
+        def mk_qkv():
+            if qkv_ts is None:
+                return mk(q), mk(k), mk(v)
+            # GDN L2: dynamic token count (as mark_compact_shape_dynamic), static token stride qkv_ts[i], heads packed in a row.  A
+            # fake tensor: from_dlpack's compact marking would recompute the token stride from the shape.
+            return tuple(make_fake_tensor(cutlass.BFloat16, (cute.sym_int32(), int(t.shape[1]), D), (int(ts), D, 1),
+                                          memspace=mk(t).memspace, assumed_align=16) for t, ts in zip((q, k, v), qkv_ts))
+
         def compile_kernel():
             return cute.compile(
                 _k._launch_pkd,
-                mk(q),
-                mk(k),
-                mk(v),
+                *mk_qkv(),
                 mk(g),
                 mk(beta, 4),
                 from_dlpack(alog, assumed_align=16),
@@ -331,6 +351,7 @@ def _get_compiled(
                 P40_=int(p40),
                 P42_=int(p42),
                 P43_=int(p43),
+                P44_=int(p44),
                 options="--enable-tvm-ffi --opt-level 3",
             )
 
@@ -464,56 +485,6 @@ def _replay_ws(plan, dev):
     return buf
 
 
-# dsp12 S4 (P12_ 1): one launch, grid = SM count.  S4["mode"] 's4' (chain consumers + servers) or 'srv' (srv_only: every
-# CTA a server, no consumers); S4["key"] keys the workspace (one per arm family); S4["wr"] 0 = auto (s4plan.choose_wr).
-# The extended plan + workspace are built on eager calls (header rewritten, counters zeroed) and reused unchanged under
-# CUDA graph capture (the kernel's chain CTAs reset their counters at the end of every launch).
-S4 = {"mode": "s4", "key": "default", "wr": 0, "audit": 0, "cap": 0, "bufs": {}, "ptr": {}, "meta": {}, "last": None}
-
-
-def _s4_sched(plan, cu_t, H, dev):
-    soff, schain, spt0, sptn, ssrc, sdst = plan
-    pkey = (S4["key"], S4["mode"], int(S4["wr"]), int(S4["audit"]), int(S4["cap"]), soff.data_ptr(), schain.data_ptr(), sptn.data_ptr(), cu_t.data_ptr())
-    if torch.cuda.is_current_stream_capturing():
-        ent = S4["bufs"].get(S4["ptr"].get(pkey))
-        if ent is None:
-            raise RuntimeError("S4: run the arm eagerly before CUDA graph capture")
-        return ent["sched"]
-    so, ch = soff.tolist(), schain.tolist()
-    t0, tn, sr, ds = spt0.tolist(), sptn.tolist(), ssrc.tolist(), sdst.tolist()
-    cu = cu_t.tolist()
-    # one workspace per (key, mode, W_r, plan content): new workspaces with the same plan reuse it (graph timing rounds)
-    ckey = (S4["key"], S4["mode"], int(S4["wr"]), int(S4["audit"]), int(S4["cap"]), H, tuple(so), tuple(ch), tuple(t0), tuple(tn), tuple(cu))
-    S4["ptr"][pkey] = ckey
-    ent = S4["bufs"].get(ckey)
-    if ent is None:
-        npc = so[-1]
-        if so != list(range(npc + 1)) or any(t0[:npc]) or any(x != -1 for x in sr[:npc] + ds[:npc]):
-            raise ValueError("S4: needs one whole chain per CTA (no split pieces)")
-        for j in range(npc):
-            if tn[j] != cu[ch[j] // H + 1] - cu[ch[j] // H]:
-                raise ValueError("S4: piece is not a whole chain")
-        n_ids = (len(cu) - 1) * H
-        sm = _sm_count(dev)
-        P = _sp.build(ch[:npc], tn[:npc], n_ids, sm, mode=S4["mode"], wr=int(S4["wr"]), audit=int(S4["audit"]), cap=int(S4["cap"]))
-        i32 = lambda x: torch.tensor(x, dtype=torch.int32, device=dev)
-        rows = (P["ws_bytes"] + 639) // 640 + 1
-        buf = torch.zeros(rows, 160, dtype=torch.float32, device=dev)
-        ent = dict(sched=(i32(P["soff"]), i32(P["schain"]), i32(P["spt0"]), i32(P["sptn"]), i32(P["ssrc"]), i32(P["sdst"]),
-                          sm, buf), hdr=i32(P["hdr"]),
-                   meta=dict(mode=P["mode"], nch=P["nch"], nsrv=P["nsrv"], wr=P["wr"], n_ids=n_ids, ring_bytes=P["ring_bytes"],
-                             ws_bytes=P["ws_bytes"], srv_chunks=P["srv_chunks"], total_chunks=sum(P["chunks"]),
-                             servers=[[list(u) for u in s] for s in P["servers"]], chain_ids=ch[:npc], grid=sm,
-                             audit=P["audit"], maxc=P["maxc"], audit_off=P["audit_off"], cap=P["cap"], cap_off=P["cap_off"]))
-        S4["bufs"][ckey] = ent
-    S4["meta"][S4["key"]] = ent["meta"]
-    S4["last"] = ent
-    w = ent["sched"][-1].view(-1).view(torch.int32)
-    w[: _sp.RING // 4].zero_()
-    w[: _sp.HDR_W].copy_(ent["hdr"])
-    return ent["sched"]
-
-
 # d31 hybrid (P31_ HY 1 | COPY 2 | MASK << 2 | JIT 128 | HYT 256 | SPF 512) and the d30 DUMP / REPLAY arms (P30_): one workspace per
 # HY["key"] (hyplan.layout: int64 DUMP bases offset by K records | int32 header | counters | ring | DUMP records).  Built on eager calls
 # (header rewritten, counters zeroed), reused unchanged under CUDA graph capture (a chain CTA resets its counters at the end of every
@@ -623,6 +594,7 @@ CLG_TBUF = 1341440 + 160 * 512 * 16   # hy1 CLG: + [160 CTAs][512 chunks][16 slo
 HY.setdefault("srv_cap", 0)    # c18p: serve with the first srv_cap server CTAs only (0: all)
 HY.setdefault("si", False)     # c18p SI (timing only, NF arms): launch the chain CTAs alone (no server CTA)
 HY32_DC = 32
+HY32_PKH = 64           # pkh PKH (P32_ bit 6): packed chain CTAs, m = HY['pkh_m'] (_pkh32_sched; U2a)
 
 
 def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p42=0):
@@ -630,6 +602,8 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p42=
     (HY['routed'] says why).  Mirrors _hy_sched (entries built once per (key, arm, options, plan); a captured graph keeps pointing at
     its plan tensors and buffer; header and counters rewritten on every eager call, reused unchanged under capture)."""
     soff, schain, spt0, sptn, ssrc, sdst = plan
+    if p32 & HY32_PKH:
+        return _pkh32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37, p40, p42)     # pkh PKH: the packed plan (own keys)
     mask = (p31 >> 2) & 31
     dc = bool(p32 & HY32_DC)
     opt = (str(HY["ring"]), int(HY["slots"]), int(HY["groups"]), int(HY.get("srv_cap", 0)), bool(HY.get("si", False)),
@@ -750,6 +724,135 @@ def _hy32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p42=
     HY["last"] = ent
     HY.setdefault("fast", {})[fk] = dict(t=fz, v=tuple(t_._version for t_ in fz), ent=ent, ptr=ckey, npc=npc)
     return ent["sched"] + (ent["p31"], ent["p32"])
+
+
+def _pkh32_sched(plan, cu_t, H, dev, p31, p32, full_chunks, G, p37=0, p40=0, p42=0):
+    """pkh PKH (P32_ bit 6 on the WS v2 hybrid): _hy32_sched's packed form.  The (sequence, head) chains are rebuilt from cu (k8's plan,
+    which may cut chains, is not used); persistent/hyplan32.build_packed LPT-packs them as whole chains onto m = HY['pkh_m'] chain CTAs
+    and runs the other SMs as servers (ssrc = the unit's CTA position, header H_PKN + j = CTA j's chunks); the plan must pass
+    emulate_packed before it is launched.  Entries are built once per (key, arm, m, options, cu) and keyed by m too (pkey / fk / ckey /
+    bkey), so a captured graph never aliases another m's plan tensors or buffer; header + counters rewritten on eager calls, reused under
+    capture.  Not routable -> the k8 launch (p31 = p32 = 0; HY['routed'] says why), as _hy32_sched.
+    U2a: ported from persistent_cph/forward.py (same plan, keys and buffers); stage 1 = the WS k8 x-arm hybrid, so no RA (P40_), no P42_
+    word (lz / KL / srv / CP / LK8 / SRG) and none of persistent's host-plan options (HY srv_cap / si / ramp must be 0: the plan uses
+    every server SM, ramp 0 as in cph).
+    pkh4 PKH-RAH (stage 2): P40_ RA | RAH (2147485696, the rahWTME arm) is allowed too: build_packed(rah=True) adds the U ring (header H_U)
+    and the plan passes HY ramp (0..8; rahWTME 3) through.  Routable only with mask 31 and every chain CTA's first piece >= 5 J0 chunks
+    (= the m-th largest chain under LPT; the kernel loader's in-SM test is per CTA), else the k8 launch (RA dropped by _launch_forward).
+    The RAH bit and ramp are in the keys; stage-1 (P40_ 0) keys, plans, meta and buffers are unchanged."""
+    _hpk = _hp32
+    soff, schain, spt0, sptn, ssrc, sdst = plan
+    mask = (p31 >> 2) & 31
+    opt = (str(HY["ring"]), int(HY["slots"]), int(HY["groups"]))
+    m = int(HY.get("pkh_m") or 0)
+    warm = ((int(p37) >> 1) & 7) if (int(p37) & 1) else 0
+    if int(p40) not in (0, 2147485696) or (p32 & HY32_DC) or int(p42):
+        raise ValueError("pkh PKH: the WS v2 hybrid on k8 or (pkh4) RA | RAH (P40_ 0 / 2147485696; no C16 / DIET / DST, DC, P42_ lz / CP / "
+                         "LK8 / SRG)")
+    rah = bool(int(p40))
+    ramp = int(HY.get("ramp") or 0)
+    if int(HY.get("srv_cap") or 0) or bool(HY.get("si")) or (ramp and not rah) or not 0 <= ramp <= 8:
+        raise ValueError(f"pkh PKH: HY srv_cap / si / ramp must be 0 / False / 0 (PKH-RAH: ramp 0..8) (got {HY.get('srv_cap')} / "
+                         f"{HY.get('si')} / {HY.get('ramp')}): write them in the arm (a previous arm's values stay in HY)")
+    rk = (rah, ramp) if rah else ()          # pkh4: the RAH bit + ramp in the keys (empty for stage 1: its keys unchanged)
+    pkey = ("pkh", HY["key"], p31, p32, int(p37), m, opt, soff.data_ptr(), schain.data_ptr(), sptn.data_ptr(), cu_t.data_ptr()) + rk
+    if torch.cuda.is_current_stream_capturing():
+        ent = HY["bufs"].get(HY["ptr"].get(pkey))
+        if ent is None:
+            raise RuntimeError("pkh: run the arm eagerly before CUDA graph capture")
+        return ent["sched"] + (ent["p31"], ent["p32"])
+    fz = (soff, schain, spt0, sptn, ssrc, sdst, cu_t)
+    fk = ("fastpkh", HY["key"], p31, p32, int(p37), m, opt) + rk + tuple(id(t_) for t_ in fz)
+
+    def _write(ent):
+        buf = ent["sched"][7]
+        w32 = buf.view(-1).view(torch.int32)
+        w64 = buf.view(-1).view(torch.int64)
+        assert ent["npc"] <= _hpk.HDR_OFF // 8, "pkh: the DUMP base table below the header holds <= 2048 chain pieces"
+        w64[:ent["npc"]].copy_(ent["bases"])
+        hw = _hpk.HDR_OFF // 4
+        w32[hw:hw + _hpk.HDR_W].copy_(ent["hdr"])
+        w32[ent["lay"]["cnt"] // 4:ent["lay"]["ring"] // 4].zero_()
+        HY["meta"][HY["key"]] = ent["meta"]
+        HY["last"] = ent
+
+    if HY.get("fast_eager", True):
+        fe = HY.setdefault("fast", {}).get(fk)
+        if fe is not None and all(a_ is b_ and a_._version == v_ for a_, b_, v_ in zip(fe["t"], fz, fe["v"])):
+            ent = fe["ent"]
+            HY["ptr"][pkey] = fe["ptr"]
+            HY["fast_hits"] = HY.get("fast_hits", 0) + 1
+            if ent.get("lay") is None:
+                return ent["sched"] + (0, 0)
+            _write(ent)
+            return ent["sched"] + (ent["p31"], ent["p32"])
+    cu = cu_t.tolist()
+    lens = [cu[s_ + 1] - cu[s_] for s_ in range(len(cu) - 1)]
+    nchain = len(lens) * H
+    sm = _sm_count(dev)
+    why = None
+    if not (p31 & 1) or mask == 0:
+        why = "no served instance"
+    elif m < 1:
+        why = "HY['pkh_m'] unset"
+    elif warm < 1:
+        why = "needs WS (P37_ J0 >= 1)"
+    elif not full_chunks or any(L_ <= 0 or L_ % _hpk.C for L_ in lens):
+        why = "a sequence is not whole 32-token chunks"
+    elif opt[2] != 1:
+        why = "groups != 1"
+    elif nchain > _hpk.PKH_MAX_PIECES:
+        why = f"{nchain} chains > {_hpk.PKH_MAX_PIECES} (DUMP base table)"
+    elif sm - min(m, nchain) < max(1, int(HY["min_srv"])):
+        why = f"{sm - min(m, nchain)} server SMs < {HY['min_srv']}"
+    elif rah and mask != 31:
+        why = f"PKH-RAH needs mask 31 (got {mask})"
+    elif rah and _hpk.pkh_first_min([lens[c_ // H] // _hpk.C for c_ in range(nchain)], m) < _hpk.NST * warm:
+        why = f"PKH-RAH: a chain CTA's first piece < 5 J0 = {_hpk.NST * warm} chunks (the m-th largest chain)"
+    else:
+        try:
+            _hpk.ring_params(opt[0], mask, opt[1])
+        except ValueError as ex:
+            why = f"ring options invalid ({ex})"
+    if why is not None:
+        HY["routed"][HY["key"]] = dict(why=f"PKH not routable ({why}): k8", nch=nchain, sm=sm, pkh_m=m)
+        ent = dict(sched=(soff, schain, spt0, sptn, ssrc, sdst, G, _dummy_exp(dev)[1]), p31=0, p32=0)
+        HY["ptr"][pkey] = ("k8pkh", pkey)
+        HY["bufs"][("k8pkh", pkey)] = ent
+        HY.setdefault("fast", {})[fk] = dict(t=fz, v=tuple(t_._version for t_ in fz), ent=ent, ptr=("k8pkh", pkey), npc=0)
+        return ent["sched"] + (0, 0)
+    ckey = ("entpkh", HY["key"], p31, p32, int(p37), m, opt, H, tuple(cu)) + rk
+    ent = HY["bufs"].get(ckey)
+    if ent is None:
+        chain_ids = list(range(nchain))
+        P = _hpk.build_packed(chain_ids, [lens[c_ // H] for c_ in chain_ids], sm, mask, m, opt[0], opt[1], warm, ramp,
+                              min_srv=HY["min_srv"], rah=rah)
+        e = _hpk.emulate_packed(P)
+        if not e["ok"]:
+            raise RuntimeError(f"pkh: the packed plan fails emulation: {e['errors'][:3]}")
+        lay = P["layout"]
+        rows = (lay["total"] + 639) // 640 + 1
+        bkey = ("buf", HY["key"], "pkh", P["m"], P["npc"], tuple(P["chunks"])) + rk
+        buf = HY["bufs"].get(bkey)
+        if buf is None or buf.shape[0] < rows or buf.device != dev:
+            buf = torch.zeros(rows, 160, dtype=torch.float32, device=dev)
+            HY["bufs"][bkey] = buf
+        i32 = lambda x: torch.tensor(x, dtype=torch.int32, device=dev)
+        sched = (i32(P["soff"]), i32(P["schain"]), i32(P["spt0"]), i32(P["sptn"]), i32(P["ssrc"]), i32(P["sdst"]), sm, buf)
+        meta = dict(nch=P["nch"], nsrv=P["nsrv"], wr=P["D"], ring=P["ring"], groups=1, dc=False, mask=mask, mode="pkh", f=P["f"],
+                    served=P["served_chunks"], total=P["total_chunks"], srv_min=min(P["srv_chunks"]), srv_max=max(P["srv_chunks"]),
+                    units=len(P["schain"]) - P["npc"], ring_bytes_used=P["ring_bytes_used"], layout=lay, grid=sm, warm=warm,
+                    pkh_m=P["m"], npc=P["npc"], makespan=P["makespan"], ppc=P["ppc"], first_min=P["first_min"])
+        if rah:
+            meta.update(rah=True, ramp=ramp)      # pkh4 PKH-RAH (stage-1 meta unchanged)
+        ent = dict(sched=sched, p31=p31, p32=p32, meta=meta, hdr=i32(P["hdr"]), npc=P["npc"],
+                   bases=torch.tensor(P["bases"], dtype=torch.int64, device=dev), lay=lay)
+        HY["bufs"][ckey] = ent
+    _write(ent)
+    HY["ptr"][pkey] = ckey
+    HY.setdefault("fast", {})[fk] = dict(t=fz, v=tuple(t_._version for t_ in fz), ent=ent, ptr=ckey, npc=ent["npc"])
+    return ent["sched"] + (ent["p31"], ent["p32"])
+
 
 # f35 SEP (P35_ 1, the 4th cell): k8 chain + a TIRx-style SEPARATE prep kernel (f = 1, no L2 ring).  Two launches of ONE compiled kernel
 # (the DC v2 hybrid + SEP): the PREP launch (grid = SMs - chains, plan = hyplan32's server units, header NCH = 0: every CTA a server, each
@@ -951,14 +1054,33 @@ def _launch_forward(
     p40=0,
     p42=0,
     p43=0,
+    p44=0,
 ):
     dev = q.device
-    B, T, H, K = q.shape
+    B, T, H, K = v.shape         # G2b: H = the v heads (q / k carry H // GVR under P44_ GVM, else H)
     assert K == D
-    qf = q.view(T * B, H, D)
-    kf = k.view(T * B, H, D)
+    Hqk = H // ((int(p44) >> 5) & 15) if (int(p44) >> 4) & 1 else H
+    qf = q.view(T * B, Hqk, D)
+    kf = k.view(T * B, Hqk, D)
     vf = v.view(T * B, H, D)
-    gf = g.view(T * B, H, D)
+    qkv_ts = (int(qf.stride(0)), int(kf.stride(0)), int(vf.stride(0)))
+    if qkv_ts == (Hqk * D, Hqk * D, H * D) or T * B == 1:
+        qkv_ts = None                # compact q / k / v (or one row: no token stride): the kernel and its key as before
+    else:
+        # GDN L2: row-strided q / k / v (e.g. views of vLLM's conv output [T, (2 H_qk + H_v) 128]) -> the kernel variant compiled for
+        # these token strides (part of its key).  TMA: 16 B aligned bases and token strides, heads packed in a row.  The P2_ bit-0 L2
+        # prefetch hint computes dense row offsets: dropped (a hint; no numerical effect).
+        if not (all(int(x.stride(1)) == D and int(x.stride(2)) == 1 and x.data_ptr() % 16 == 0 for x in (qf, kf, vf))
+                and all(ts % 8 == 0 for ts in qkv_ts) and not int(p43)):
+            raise ValueError(f"row-strided q / k / v: strides {qf.stride()} {kf.stride()} {vf.stride()} need heads packed in a row, "
+                             f"16 B aligned bases and token strides, no P43_ PHM")
+        p2 = int(p2) & ~1
+    if int(p44) & 1:
+        # gdn G2a SG (P44_ bit 0): the scalar gate z [B, T, H] (persistent/kernel.py: beta's TMA box; the scan reads z from it)
+        assert not int(p43) and tuple(g.shape) == (B, T, H), f"P44_ SG: g {tuple(g.shape)} must be [B, T, H] = {(B, T, H)}, no PHM"
+        gf = g.view(T * B, H)
+    else:
+        gf = g.view(T * B, H, D)
     if int(p43):
         H = 2 * int(p43) * H     # U3d PHM: kernel heads [mains | transfers]; beta_k / A_log / dt_bias come per kernel head
     HY["ph_hn"] = (H // 2) if int(p43) else 0       # U2: the PH + CPD pairing (hyplan32.cp_src_ph) needs H_in N
@@ -999,14 +1121,9 @@ def _launch_forward(
     else:
         exp_ws, expt, export_seq, nc2 = export
         do_export = 1
-    if p12:
-        # dsp12 S4: grid = SM count, chain consumers then prep servers; expt = header + counters + ring
-        assert p10 == 2 and export is None, "dsp12 S4: on the replay consumer (expt slot)"
-        soff, schain, spt0, sptn, ssrc, sdst, G, expt = _s4_sched((soff, schain, spt0, sptn, ssrc, sdst), cu_t, H, dev)
+    assert not p12, "P12_ (S4) retired in U4; see old/kda_b200_persistent_retired_u4/"
     sep35 = None
-    if p12:
-        pass
-    elif int(p35) & 1:
+    if int(p35) & 1:
         # f35 SEP: two launches (prep on a side stream, then the chain), or k8 when not routable
         assert export is None and int(p32) & HY32_DC, "f35 SEP: the DC v2 hybrid (expt slot)"
         sep35 = _sep35_sched((soff, schain, spt0, sptn, ssrc, sdst), cu_t, H, dev, int(p31), bool(full_chunks))
@@ -1014,7 +1131,7 @@ def _launch_forward(
             p31, p32, p35 = 0, 0, 0
         else:
             soff, schain, spt0, sptn, ssrc, sdst, G, expt = sep35[0]
-    if p12 or (int(p35) & 1):
+    if int(p35) & 1:
         pass
     elif int(p31) or (int(p30) & 3):
         # d31: the hybrid (P31_) and the d30 DUMP / REPLAY arms (P30_) share one workspace per HY['key'] (hyplan.layout); the hybrid
@@ -1028,6 +1145,8 @@ def _launch_forward(
             soff, schain, spt0, sptn, ssrc, sdst, G, expt, p31, p32 = _hy32_sched((soff, schain, spt0, sptn, ssrc, sdst), cu_t,
                                                                                   H, dev, int(p31), int(p32), bool(full_chunks), G,
                                                                                   int(p37), int(p40), int(p42))
+            if int(p32) & HY32_PKH:
+                has_split = False       # pkh PKH: the packed plan has whole chains only (k8's split hand-offs are not in it)
             if (int(p40) & 2147483648) and not int(p31):
                 # rah RAH: routing sent the launch back to k8 -> RA (a REPLAY-only body otherwise) goes too
                 p40 = 0
@@ -1035,6 +1154,10 @@ def _launch_forward(
                 r_ = HY["routed"].get(HY["key"])
                 if isinstance(r_, dict):
                     r_["rah_dropped"] = True
+            elif ((int(p42) >> 120) & 1) and not int(p31):
+                # lk8 (P42_ bit 120): the k8 fallback has no servers, so no lz frame -> the lz bits + LK8 go (CP bits stay: a CP launch
+                # that cannot route still fails loudly at the CPD assert, as without LK8)
+                p42 = int(p42) & ~((1048575 << 27) | (1 << 120))
         else:
             soff, schain, spt0, sptn, ssrc, sdst, G, expt, p31 = _hy_sched((soff, schain, spt0, sptn, ssrc, sdst), cu_t, H, dev,
                                                                            int(p30), int(p31), bool(full_chunks), G)
@@ -1108,6 +1231,8 @@ def _launch_forward(
         p40=int(p40),
         p42=int(p42),
         p43=int(p43),
+        p44=int(p44),
+        qkv_ts=qkv_ts,
     )
     if sep35 is not None:
         # f35 SEP: fork -- the prep launch first (it never waits on the chain: deadlock-free in any residency order), on the side
@@ -1186,11 +1311,13 @@ def fwd_cp(q, k, v, g, beta, scale, out_ext, A_log, dt_bias, lower_bound, init3,
         **{f"p{i}": int(KNOBS.get(f"p{i}", 0)) for i in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 23, 24, 25,
                                                            26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40)},
         p42=p42,
+        p44=int(KNOBS.get("p44", 0)),      # gdn G2a SG: g [1, T, H] (the CP back end never reads g)
     )
 
 
 # trace arm of the next fwd() call (trace_persist/trace_persist_run.py sets it; 0 = installed behaviour)
 KNOBS = {"trace": 0, "p2": 0, "p3": 0, "p4": 0, "p5": 0, "p6": 0, "p7": 0, "p8": 0, "p9": 0, "p10": 0, "p11": 0, "p12": 0, "p13": 0, "p14": 0, "p15": 0, "p16": 0, "p18": 0, "p19": 0, "p20": 0, "p21": 0, "p23": 0, "p24": 0, "p25": 0, "p26": 0, "p27": 0, "p28": 0, "p29": 0, "p30": 0, "p31": 0, "p32": 0, "p33": 0, "p34": 0, "p35": 0, "p36": 0, "p37": 0, "p38": 0, "p40": 0, "p42": 0, "p43": 0, "restore_tail": False, "min_split_gain": None}
+KNOBS["p44"] = 0      # gdn G2a P44_ (bit 0 SG: g is the scalar gate [1, T, H]; kda_b200/api.py sets it for SG-capable arms)
 
 C_TOK = 32  # chunk tokens; split points are chunk-aligned
 # Modelled per-piece cost (state seed/export and pipeline refill), in chunks;
@@ -1509,4 +1636,5 @@ def fwd(
         p40=int(KNOBS.get("p40", 0)),
         p42=int(KNOBS.get("p42", 0)),
         p43=int(KNOBS.get("p43", 0)),
+        p44=int(KNOBS.get("p44", 0)),
     )

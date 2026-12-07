@@ -1,0 +1,23 @@
+{
+  "note": "px1 (12-05): FlashInfer backend='ptx' (NVlabs kda-for-kda PTX, sm_100a via sota/ptx_b200.py) vs our routed arm vs inst on one B200, bench/ptx_cmp.py. Rows in run order (deadline drops the tail). ladders.json fields (denominator / steps / ctrl) so tools/precompile.py --cells=abl --ladders=bench/ptx1.json builds our arms; 'arms' = the FlashInfer arms timed with ours; b300_ptx_us = FlashInfer #9247 (B300 SXM6 AC, cold L2, CUDA graph); ref_us = our earlier B200 runs (RESULTS.md section 2 / 2b; tirx from its own env, not run here). mix64 = the INT21 mixed lengths rounded to 64 (sum 8192, our chunk-64 arms take it); int21mix = the INT21 lengths themselves (not 64-aligned: ours -> k8bet).",
+  "rows": [
+    {"row": "1x8192:96", "lens": [8192], "H": 96, "h0": "random", "denominator": "route:k8", "steps": [{"spec": "route:x2mq1_w2"}], "ctrl": "route:x2mq1_w2",
+     "arms": ["ptx", "inst", "frost"], "b300_ptx_us": 286.2, "ref_us": {"ours": 372.68, "tirx_fused": 432.94, "inst": 509.7, "auto": 582.1}},
+    {"row": "1x8192:64", "lens": [8192], "H": 64, "h0": "random", "denominator": "route:k8", "steps": [{"spec": "route:x4m_w2"}], "ctrl": "route:x4m_w2",
+     "arms": ["ptx", "inst", "frost"], "b300_ptx_us": 231.8, "ref_us": {"ours": 286.08, "tirx_split": 326.5, "inst": 470.6, "auto": 508.0}},
+    {"row": "8x1024:96", "lens": [1024, 1024, 1024, 1024, 1024, 1024, 1024, 1024], "H": 96, "h0": "random", "denominator": "route:k8", "steps": [{"spec": "route:k8dhs"}], "ctrl": "route:k8dhs",
+     "arms": ["ptx", "inst"], "b300_ptx_us": 231.2, "ref_us": {"ours": 321.9, "inst": 389.78, "auto": 515.9}},
+    {"row": "8x1024:64", "lens": [1024, 1024, 1024, 1024, 1024, 1024, 1024, 1024], "H": 64, "h0": "random", "denominator": "route:k8", "steps": [{"spec": "route:k8dhs"}], "ctrl": "route:k8dhs",
+     "arms": ["ptx", "inst"], "b300_ptx_us": 159.6, "ref_us": {}},
+    {"row": "mix64:96", "lens": [1280, 576, 2048, 960, 256, 3072], "H": 96, "h0": "random", "denominator": "route:k8", "steps": [{"spec": "route:k8dhs"}], "ctrl": "route:k8dhs",
+     "arms": ["ptx", "inst"], "b300_ptx_us": null, "ref_us": {}},
+    {"row": "mix64:64", "lens": [1280, 576, 2048, 960, 256, 3072], "H": 64, "h0": "random", "denominator": "route:k8", "steps": [{"spec": "route:k8dhs"}], "ctrl": "route:k8dhs",
+     "arms": ["ptx", "inst"], "b300_ptx_us": null, "ref_us": {}},
+    {"row": "1x16384:64", "lens": [16384], "H": 64, "h0": "random", "denominator": "route:k8", "steps": [{"spec": "route:x4m_w3"}], "ctrl": "route:x4m_w3",
+     "arms": ["ptx", "inst"], "b300_ptx_us": null, "ref_us": {"ours": 578.2, "tirx_split": 670.0, "inst": 971.2, "auto": 1022.0}},
+    {"row": "int21mix:96", "lens": [1300, 547, 2048, 963, 271, 3063], "H": 96, "h0": "random", "denominator": "route:k8bet", "steps": [{"spec": "route:k8bet"}], "ctrl": "route:k8bet",
+     "arms": ["ptx", "inst"], "b300_ptx_us": 239.2, "ref_us": {}},
+    {"row": "int21mix:64", "lens": [1300, 547, 2048, 963, 271, 3063], "H": 64, "h0": "random", "denominator": "route:k8bet", "steps": [{"spec": "route:k8bet"}], "ctrl": "route:k8bet",
+     "arms": ["ptx", "inst"], "b300_ptx_us": 165.9, "ref_us": {}}
+  ]
+}

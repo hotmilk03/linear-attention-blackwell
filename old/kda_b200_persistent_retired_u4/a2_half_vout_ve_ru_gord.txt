@@ -1,0 +1,480 @@
+# ==== U4 step a2 (dsp4 HALF / VOUT / VE, dsp5 RU / GORD): P4_ (HALF / VOUT / VE) and P5_ (RU / GORD)
+# cut from branch unify @da56ea4 (kernel.py = gen/emit.py output of that revision); retire.py scenario a2.
+# Each block: the template text removed (verbatim, template indent), its template lines at that revision, and the kernel.py lines
+# of every copy it was emitted to.  Dedented live code is not listed (only its `if c:` / `else:` header lines, as removed blocks).
+
+# ---- gen/kernel.tmpl:1142-1146 (kernel.py 1143-1147) -- never true: if cutlass.const_expr(P4_ != 0):
+    if cutlass.const_expr(P4_ != 0):
+        assert (P3_ & (4 | 128)) == 0, "DIET/R6: SCAN32 and GTTM not ported"
+        assert (P2_ & ~6) == 0, "DIET/R6: P2_ in {0, GPERM, SLD}"
+        assert EXPORT_ == 0 and GRAM_W9_ == 0, "DIET/R6: no export, no GRAM_W9"
+        assert GATE2_ == 1 or QK_ROWPAIR_ == 8, "DIET/R6: the fused-gate scan path only"
+
+# ---- gen/kernel.tmpl:1147-1148 (kernel.py 1148-1149) -- never true: if cutlass.const_expr((P4_ & 2) != 0):
+    if cutlass.const_expr((P4_ & 2) != 0):
+        assert (P4_ & 1) == 1, "VOUT needs HALF: without it the stage stays 40,960 B and the slot overflows smem"
+
+# ---- gen/kernel.tmpl:1149-1150 (kernel.py 1150-1151) -- never true: if cutlass.const_expr((P4_ & 8) != 0):
+    if cutlass.const_expr((P4_ & 8) != 0):
+        assert (P4_ & 3) == 1, "VE: HALF without VOUT (the V region is then disjoint from the gcs scratch)"
+
+# ---- gen/kernel.tmpl:1172-1174 (kernel.py 1173-1175) -- never true: if cutlass.const_expr(P5_ != 0):
+    if cutlass.const_expr(P5_ != 0):
+        assert (P5_ & ~15) == 0, "P5_: bits RU 1, GORD 2, GPOOL 4, GORDB 8"
+        assert GRAM_W9_ == 0 and (P3_ & 128) == 0, "P5_: no GRAM_W9, no GTTM"
+
+# ---- gen/kernel.tmpl:1916-1918 (kernel.py 1917-1919) -- never true: if cutlass.const_expr((P4_ & 2) != 0):
+    if cutlass.const_expr((P4_ & 2) != 0):
+        # dsp4 VOUT: the V tile [32 x 128] bf16 (8 KB), one slot
+        s_vb = smem.allocate_tensor(cutlass.Int8, cute.make_layout((C * D * 2,)), 1024)
+
+# ---- gen/kernel.tmpl:2193-2195 (kernel.py 2194-2196) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+    else:
+        p_v_wide = cute.recast_ptr(s_vb.iterator, lay_v.inner, dtype=cutlass.BFloat16)
+        p_v_raw = cute.recast_ptr(s_vb.iterator, dtype=cutlass.BFloat16)
+
+# ---- gen/kernel.tmpl:2486-2487 (kernel.py 2487-2488) -- never true: if cutlass.const_expr((P4_ & 2) != 0):
+            if cutlass.const_expr((P4_ & 2) != 0):
+                p_vs = cutlass.Int32(0)
+
+# ---- gen/kernel.tmpl:3176-3177 (kernel.py 3177-3178) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                        else:
+                            cute.arch.mbarrier_wait(mb + MBR_VFULL, p_vs)
+
+# ---- gen/kernel.tmpl:3197-3198 (kernel.py 3198-3199) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                            else:
+                                cute.autovec_copy(uw_v[None, None, None, 0], r_vv_wide)
+
+# ---- gen/kernel.tmpl:3205-3206 (kernel.py 3206-3207) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                                else:
+                                    r_vv_old[tt] = v_v[tt, vv1, 0]
+
+# ---- gen/kernel.tmpl:3270-3274 (kernel.py 3271-3275) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                        else:
+                            if cutlass.const_expr(VREL == 0):
+                                with cute.arch.elect_one():
+                                    cute.arch.mbarrier_arrive(mb + MBR_VFREE)
+                            p_vs ^= 1
+
+# ---- gen/kernel.tmpl:6435-6445 (kernel.py 6436-6446) -- never true: if cutlass.const_expr((P5_ & 2) != 0):
+                    if cutlass.const_expr((P5_ & 2) != 0):
+                        g_pos = cutlass.Int32(0)   # CTA position of this chain chunk
+                        g_q = cutlass.Int32(0)     # next Gram position
+                        g_s = cutlass.Int32(0)     # its ring stage (g_q mod NST)
+                        g_tp = cutlass.Int32(0)    # TAB parity ((g_q div NST) & 1)
+                        g_i = cutlass.Int32(0)     # its prep instance (g_q mod 5)
+                        g_k = cutlass.Int32(0)     # GPOOL slot (g_q mod 3)
+                        g_kp = cutlass.Int32(1)    # GFREE parity of completion (g_q div 3) - 1
+                        thr_gm9 = mma_g.get_slice(0)
+                        gm_base9 = thr_gm9.make_fragment_C(mma_g.partition_shape_C((2 * C, C)))
+                        p_g64m = cute.recast_ptr(tmem_ptr + GRAM_COL, dtype=cutlass.Float64)
+
+# ---- gen/kernel.tmpl:6490-6538 (kernel.py 6491-6539) -- never true: if cutlass.const_expr((P5_ & 2) != 0):
+                                if cutlass.const_expr((P5_ & 2) != 0):
+                                    # dsp5 GORD slot A: after MMA4b(c-1), before state_inp(c): the pipe idles through the snapshot window
+                                    if g_q == g_pos:
+                                        # mandatory Gram(c): QK(c) needs it, and the barrier below cannot pass before QK(c)
+                                        cute.arch.mbarrier_wait(mb + MBR_TAB + g_s, g_tp)
+                                        _tc_fence_after()
+                                        t_gram9 = cute.make_tensor(cute.recast_ptr(p_g64m + g_i * (C // 2), dtype=cutlass.Float32), gm_base9.layout)
+                                        mma_g.set(tcgen05.Field.ACCUMULATE, False)
+                                        for kb in cutlass.range_constexpr(D // 16):
+                                            cute.gemm(mma_g, t_gram9, a_qk[None, None, kb, g_s], b_ki[None, None, kb, g_s], t_gram9)
+                                            mma_g.set(tcgen05.Field.ACCUMULATE, True)
+                                        with cute.arch.elect_one():
+                                            tcgen05.commit(mb + MBR_GRAM + g_i)
+                                        if cutlass.const_expr(TRACE_ == 1):
+                                            _tr_ev(tprobe, lane == 0, lane, g_q, 40)  # P_GI (GORD: issued by the MMA warp)
+                                        g_q += 1
+                                        g_s += 1
+                                        if g_s == NST:
+                                            g_s = cutlass.Int32(0)
+                                            g_tp ^= 1
+                                        g_i += 1
+                                        if g_i == STAGES:
+                                            g_i = cutlass.Int32(0)
+                                    g_go = cutlass.Int32(1)
+                                    for _go in cutlass.range_constexpr(2):
+                                        if (g_go != 0) & (g_q <= g_pos + 3):
+                                            # opportunistic: only when TAB(g) (and the pool slot) already completed -- never blocks
+                                            g_ok = cute.arch.shuffle_sync(cutlass.Int32(cute.arch.mbarrier_test_wait(mb + MBR_TAB + g_s, g_tp)), 0)
+                                            if g_ok != 0:
+                                                _tc_fence_after()
+                                                t_gram9 = cute.make_tensor(cute.recast_ptr(p_g64m + g_i * (C // 2), dtype=cutlass.Float32), gm_base9.layout)
+                                                mma_g.set(tcgen05.Field.ACCUMULATE, False)
+                                                for kb in cutlass.range_constexpr(D // 16):
+                                                    cute.gemm(mma_g, t_gram9, a_qk[None, None, kb, g_s], b_ki[None, None, kb, g_s], t_gram9)
+                                                    mma_g.set(tcgen05.Field.ACCUMULATE, True)
+                                                with cute.arch.elect_one():
+                                                    tcgen05.commit(mb + MBR_GRAM + g_i)
+                                                if cutlass.const_expr(TRACE_ == 1):
+                                                    _tr_ev(tprobe, lane == 0, lane, g_q, 40)  # P_GI (GORD: issued by the MMA warp)
+                                                g_q += 1
+                                                g_s += 1
+                                                if g_s == NST:
+                                                    g_s = cutlass.Int32(0)
+                                                    g_tp ^= 1
+                                                g_i += 1
+                                                if g_i == STAGES:
+                                                    g_i = cutlass.Int32(0)
+                                            else:
+                                                g_go = cutlass.Int32(0)
+
+# ---- gen/kernel.tmpl:7173-7174 (kernel.py 7174-7175) -- never true: if cutlass.const_expr((P5_ & 2) != 0):
+                                if cutlass.const_expr((P5_ & 2) != 0):
+                                    g_pos += 1
+
+# ---- gen/kernel.tmpl:7865-7866 (kernel.py 7866-7867) -- never true: if cutlass.const_expr((P4_ & 2) != 0):
+                if cutlass.const_expr((P4_ & 2) != 0):
+                    pl_vs = cutlass.Int32(1)
+
+# ---- gen/kernel.tmpl:7891-7904 (kernel.py 7892-7905) -- never true: if cutlass.const_expr(STATE_ == 1 and (P4_ & 2) != 0):
+                    if cutlass.const_expr(STATE_ == 1 and (P4_ & 2) != 0):
+                        # VOUT: the loader now runs ~1 chunk ahead (V slot), not ~5: warm the seed of piece kx + 1
+                        # one piece ahead (piece 0 at kx == 0) so the L2 lead time is kept
+                        if kx == 0:
+                            simp_0 = cute.arch.make_warp_uniform(ssrc[k0])
+                            if simp_0 == -1:
+                                with cute.arch.elect_one():
+                                    _bulk_prefetch_l2(state0.iterator + chain * (D * D), cutlass.Int32(D * D * 4))
+                        if kx + 1 < k1 - k0:
+                            simp_n = cute.arch.make_warp_uniform(ssrc[k0 + kx + 1])
+                            if simp_n == -1:
+                                chain_n = cute.arch.make_warp_uniform(schain[k0 + kx + 1])
+                                with cute.arch.elect_one():
+                                    _bulk_prefetch_l2(state0.iterator + chain_n * (D * D), cutlass.Int32(D * D * 4))
+
+# ---- gen/kernel.tmpl:8005-8011 (kernel.py 8006-8012) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                        else:
+                            # VOUT: the slot is free once dv(c-1) read it; V(c) does not wait QK(c)
+                            cute.arch.mbarrier_wait(mb + MBR_VFREE, pl_vs)
+                            if cutlass.const_expr(TRACE_ == 1):
+                                _tr_ev(tprobe, lane == 0, lane, trb + t, 25)  # L_VF
+                            with cute.arch.elect_one():
+                                cute.arch.mbarrier_arrive_and_expect_tx(mb + MBR_VFULL, C * D * 2)
+
+# ---- gen/kernel.tmpl:8041-8042 (kernel.py 8042-8043) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                            else:
+                                f_v = v_vt[None, None, None, 0]
+
+# ---- gen/kernel.tmpl:8057-8063 (kernel.py 8058-8064) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                            else:
+                                cute.copy(
+                                    tma_v,
+                                    v_s[(None, 0, hidx, t)],
+                                    v_d,
+                                    tma_bar_ptr=mb + MBR_VFULL,
+                                )
+
+# ---- gen/kernel.tmpl:8070-8071 (kernel.py 8071-8072) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                            else:
+                                f_v = cute.make_tensor(p_v_raw, cute.make_layout((C, 1, D), stride=(D, 0, 1)))
+
+# ---- gen/kernel.tmpl:8086-8092 (kernel.py 8087-8093) -- else never taken: if cutlass.const_expr((P4_ & 2) == 0):
+                            else:
+                                cute.copy(
+                                    tma_v,
+                                    v_s[(None, t, hidx, 0)],
+                                    v_d,
+                                    tma_bar_ptr=mb + MBR_VFULL,
+                                )
+
+# ---- gen/kernel.tmpl:8168-8169 (kernel.py 8169-8170) -- never true: if cutlass.const_expr((P4_ & 2) != 0):
+                        if cutlass.const_expr((P4_ & 2) != 0):
+                            pl_vs ^= 1
+
+# ---- gen/prep_copy.tmpl:1443-1730 (kernel.py copy 1: 9662-9949, copy 2: 13072-13359, copy 3: 16483-16770) -- else never taken: if cutlass.const_expr((P4_ & 1) == 0):
+                else:
+                    if cutlass.const_expr((not static_full) or (QK_ROWPAIR_ != 8)):
+                        if tma:
+                            cute.arch.mbarrier_wait(mb + MBR_GRAW + inst, pp_graw)
+                            if cutlass.const_expr(TRACE_ == 1):
+                                _tr_ev(tprobe, plw == p3_ra, lane, trb + ci, 30)  # P_GR
+                    # dsp4 HALF (P4_ bit 1): gcs scratch holds 16 rows; scan half 0 here, half 1 inside the decoration loop
+                    accg = cutlass.Float32(sa_off)
+                    if tma:
+                        if cutlass.const_expr(GATE_ROLL_ == 1):
+                            for rp in cutlass.range(C // 16):
+                                rw0 = 0 + rp * 8
+                                for u in cutlass.range_constexpr(8):
+                                    g8[u] = cutlass.Float32(
+                                        v_graw[rw0 + u, pch, inst]
+                                    )
+                                g8.store(g8.load() * ea2c + dtbc)
+                                for u in cutlass.range_constexpr(8):
+                                    g8[u] = _tanhf(g8[u])
+                                g8.store(g8.load() * lb2h + lb2h)
+                                if cutlass.const_expr(may_be_partial):
+                                    if cc < C:
+                                        for u in cutlass.range_constexpr(8):
+                                            if rw0 + u >= cc:
+                                                g8[u] = cutlass.Float32(0.0)
+                                for u in cutlass.range_constexpr(8):
+                                    accg += g8[u]
+                                    v_gcs[rw0 - 0 + u, ptl, inst] = accg
+                        else:
+                            for rp in cutlass.range_constexpr(0, 1):
+                                rw0 = rp * 16
+                                for u in cutlass.range_constexpr(8):
+                                    g8[u] = cutlass.Float32(
+                                        v_graw[rw0 + u, pch, inst]
+                                    )
+                                    rf8[u] = cutlass.Float32(
+                                        v_graw[rw0 + 8 + u, pch, inst]
+                                    )
+                                g8.store(g8.load() * ea2c + dtbc)
+                                rf8.store(rf8.load() * ea2c + dtbc)
+                                for u in cutlass.range_constexpr(8):
+                                    g8[u] = _tanhf(g8[u])
+                                    rf8[u] = _tanhf(rf8[u])
+                                g8.store(g8.load() * lb2h + lb2h)
+                                rf8.store(rf8.load() * lb2h + lb2h)
+                                if cutlass.const_expr(
+                                    static_full and (QK_ROWPAIR_ == 8)
+                                ):
+                                    g8[0] = early_gate0 if rp == 0 else g8[0]
+                                if cutlass.const_expr(may_be_partial):
+                                    if cc < C:
+                                        for u in cutlass.range_constexpr(8):
+                                            if rw0 + u >= cc:
+                                                g8[u] = cutlass.Float32(0.0)
+                                            if rw0 + 8 + u >= cc:
+                                                rf8[u] = cutlass.Float32(0.0)
+                                for u in cutlass.range_constexpr(8):
+                                    accg += g8[u]
+                                    v_gcs[rw0 - 0 + u, ptl, inst] = accg
+                                for u in cutlass.range_constexpr(8):
+                                    accg += rf8[u]
+                                    v_gcs[rw0 - 0 + 8 + u, ptl, inst] = accg
+                    else:
+                        for rw in cutlass.range_constexpr(0, 16):
+                            if rw < cc:
+                                gv = cutlass.Float32(g[r0 + rw, _phm_gh(hidx, phm), pch])
+                                accg += lb2h * _tanhf(ea2c * gv + dtbc) + lb2h
+                            v_gcs[rw - 0, ptl, inst] = accg
+                    ibar.arrive_and_wait()
+                    if tma:
+                        cute.arch.mbarrier_wait(mb + MBR_QKRAW + inst, pp_qkraw)
+                        if cutlass.const_expr(TRACE_ == 1):
+                            _tr_ev(tprobe, plw == p3_ra, lane, trb + ci, 32)  # P_QR
+                    for wp in cutlass.range(4):
+                        if wp == 2:
+                            # WAR: every decoration read of gcs rows 0-15 is done before the second scan overwrites them
+                            ibar.arrive_and_wait()
+                            # carry = this thread's own running sum after row 15 (its gcs[15] position; same FP32 value)
+                            accg = cutlass.Float32(v_gcs[C // 2 - 1, ptl, inst])
+                            if tma:
+                                if cutlass.const_expr(GATE_ROLL_ == 1):
+                                    for rp in cutlass.range(C // 16):
+                                        rw0 = 16 + rp * 8
+                                        for u in cutlass.range_constexpr(8):
+                                            g8[u] = cutlass.Float32(
+                                                v_graw[rw0 + u, pch, inst]
+                                            )
+                                        g8.store(g8.load() * ea2c + dtbc)
+                                        for u in cutlass.range_constexpr(8):
+                                            g8[u] = _tanhf(g8[u])
+                                        g8.store(g8.load() * lb2h + lb2h)
+                                        if cutlass.const_expr(may_be_partial):
+                                            if cc < C:
+                                                for u in cutlass.range_constexpr(8):
+                                                    if rw0 + u >= cc:
+                                                        g8[u] = cutlass.Float32(0.0)
+                                        for u in cutlass.range_constexpr(8):
+                                            accg += g8[u]
+                                            v_gcs[rw0 - 16 + u, ptl, inst] = accg
+                                else:
+                                    for rp in cutlass.range_constexpr(1, 2):
+                                        rw0 = rp * 16
+                                        for u in cutlass.range_constexpr(8):
+                                            g8[u] = cutlass.Float32(
+                                                v_graw[rw0 + u, pch, inst]
+                                            )
+                                            rf8[u] = cutlass.Float32(
+                                                v_graw[rw0 + 8 + u, pch, inst]
+                                            )
+                                        g8.store(g8.load() * ea2c + dtbc)
+                                        rf8.store(rf8.load() * ea2c + dtbc)
+                                        for u in cutlass.range_constexpr(8):
+                                            g8[u] = _tanhf(g8[u])
+                                            rf8[u] = _tanhf(rf8[u])
+                                        g8.store(g8.load() * lb2h + lb2h)
+                                        rf8.store(rf8.load() * lb2h + lb2h)
+                                        if cutlass.const_expr(
+                                            static_full and (QK_ROWPAIR_ == 8)
+                                        ):
+                                            g8[0] = early_gate0 if rp == 0 else g8[0]
+                                        if cutlass.const_expr(may_be_partial):
+                                            if cc < C:
+                                                for u in cutlass.range_constexpr(8):
+                                                    if rw0 + u >= cc:
+                                                        g8[u] = cutlass.Float32(0.0)
+                                                    if rw0 + 8 + u >= cc:
+                                                        rf8[u] = cutlass.Float32(0.0)
+                                        for u in cutlass.range_constexpr(8):
+                                            accg += g8[u]
+                                            v_gcs[rw0 - 16 + u, ptl, inst] = accg
+                                        for u in cutlass.range_constexpr(8):
+                                            accg += rf8[u]
+                                            v_gcs[rw0 - 16 + 8 + u, ptl, inst] = accg
+                            else:
+                                for rw in cutlass.range_constexpr(16, 32):
+                                    if rw < cc:
+                                        gv = cutlass.Float32(g[r0 + rw, _phm_gh(hidx, phm), pch])
+                                        accg += lb2h * _tanhf(ea2c * gv + dtbc) + lb2h
+                                    v_gcs[rw - 16, ptl, inst] = accg
+                            if cutlass.const_expr((P3_ & 1) == 0):
+                                if (ci == 0) & (simp < -1) & (accg >= sa_thr):
+                                    failure_ptr = cute.make_ptr(
+                                        cutlass.Int32,
+                                        failure_addr,
+                                        cute.AddressSpace.gmem,
+                                        assumed_align=4,
+                                    )
+                                    cute.arch.store(
+                                        failure_ptr,
+                                        fepoch,
+                                        sem="release",
+                                        scope="sys",
+                                    )
+                            else:
+                                if (ci == 0) & (accg >= sa_thr):
+                                    s_pf5[inst] = kx + 1
+                            if cutlass.const_expr(TRACE_ == 1):
+                                _tr_ev(tprobe, plw == p3_gsw, lane, trb + ci, 31)  # P_GS
+                            ibar.arrive_and_wait()
+                        # Both retained fixed/varlen policies use the same
+                        # four-row half-warp pairing. QK_ROWPAIR_ only selects
+                        # the surrounding gate pipeline now.
+                        rw2 = wp * 8 + (ptl >> 5) + ((ptl >> 2) & 4)
+                        sg2 = ptl & 15
+                        if tma:
+                            q8s = v_ki8[(rw2, None, sg2 & 7, sg2 >> 3, inst)]
+                            cute.autovec_copy(q8s, qr)
+                            k8s = v_kd8[(rw2, None, sg2 & 7, sg2 >> 3, inst)]
+                            cute.autovec_copy(k8s, kr)
+                            if cutlass.const_expr(may_be_partial):
+                                if rw2 >= cc:
+                                    for u in cutlass.range_constexpr(8):
+                                        qr[u] = cutlass.BFloat16(0.0)
+                                        kr[u] = cutlass.BFloat16(0.0)
+                        else:
+                            if rw2 < cc:
+                                gq8 = cute.local_tile(
+                                    q, (1, 1, 8), (r0 + rw2, _phm_gh(hidx, phm), sg2)
+                                )
+                                cute.autovec_copy(gq8, qr)
+                                gk8 = cute.local_tile(
+                                    k, (1, 1, 8), (r0 + rw2, _phm_gh(hidx, phm), sg2)
+                                )
+                                cute.autovec_copy(gk8, kr)
+                            else:
+                                for u in cutlass.range_constexpr(8):
+                                    qr[u] = cutlass.BFloat16(0.0)
+                                    kr[u] = cutlass.BFloat16(0.0)
+                        sq = cutlass.Float32(0.0)
+                        sk = cutlass.Float32(0.0)
+                        for u in cutlass.range_constexpr(8):
+                            fq = cutlass.Float32(qr[u])
+                            fk = cutlass.Float32(kr[u])
+                            sq += fq * fq
+                            sk += fk * fk
+                        if cutlass.const_expr(BF != 0):
+                            # dsp21 BF: both partial sums in one b64; one FADD2 per level (same adds, same order)
+                            bf_a = _p21_pack(sq, sk)
+                            for off in [1, 2, 4, 8]:
+                                if cutlass.const_expr(BS != 0):
+                                    bf_q = cute.arch.shuffle_sync_bfly(sq, off)
+                                    bf_k = cute.arch.shuffle_sync_bfly(sk, off)
+                                    bf_a = _p21_add2(_p21_pack(sq, sk), bf_q, bf_k)
+                                    sq = _p19_lo32f(bf_a)
+                                    sk = _p19_hi32f(bf_a)
+                                else:
+                                    bf_q = cute.arch.shuffle_sync_bfly(_p19_lo32f(bf_a), off)
+                                    bf_k = cute.arch.shuffle_sync_bfly(_p19_hi32f(bf_a), off)
+                                    bf_a = _p21_add2(bf_a, bf_q, bf_k)
+                            if cutlass.const_expr(BE != 0):
+                                bf_a = _p21_add2(bf_a, cutlass.Float32(1e-6), cutlass.Float32(1e-6))   # BE: sq + 1e-6, sk + 1e-6 here (rsqrt below without)
+                            sq = _p19_lo32f(bf_a)
+                            sk = _p19_hi32f(bf_a)
+                        else:
+                            for off in [1, 2, 4, 8]:
+                                sq += cute.arch.shuffle_sync_bfly(sq, off)
+                                sk += cute.arch.shuffle_sync_bfly(sk, off)
+                        # scale folded into rqn: one FMUL replaces 8 per slice
+                        if cutlass.const_expr(BE != 0):
+                            rqn = cute.math.rsqrt(sq, fastmath=True) * scale
+                        else:
+                            rqn = cute.math.rsqrt(sq + 1e-6, fastmath=True) * scale
+                        if cutlass.const_expr(BE != 0):
+                            rkn = cute.math.rsqrt(sk, fastmath=True)
+                        else:
+                            rkn = cute.math.rsqrt(sk + 1e-6, fastmath=True)
+                        if cutlass.const_expr((P2_ & 2) == 0):
+                            g8s = v_gcs8[(rw2 & 15, None, sg2, inst)]
+                            cute.autovec_copy(g8s, g8)
+                        else:
+                            for hg in cutlass.range_constexpr(2):
+                                g4d = cute.make_tensor(g8.iterator + 4 * hg, cute.make_layout((4,)))
+                                cute.autovec_copy(v_gcs4[(rw2 & 15, None, sg2, hg, inst)], g4d)
+                        gv8 = g8.load()
+                        if cutlass.const_expr(SA != 0):
+                            decv = cute.math.exp2(gv8, fastmath=True)
+                        else:
+                            decv = cute.math.exp2(gv8 - anch, fastmath=True)
+                        if cutlass.const_expr(DK != 0):
+                            # dsp21 DK (= dsp19 DC in the k5g block): bf16 -> fp32 by bit ops (exact)
+                            dk_qf = cute.make_rmem_tensor(cute.make_layout((8,)), cutlass.Float32)
+                            dk_kf = cute.make_rmem_tensor(cute.make_layout((8,)), cutlass.Float32)
+                            dk_qw = cute.recast_tensor(qr, cutlass.Int32)
+                            dk_kw = cute.recast_tensor(kr, cutlass.Int32)
+                            for u in cutlass.range_constexpr(4):
+                                dk_qf[2 * u] = _p19_bf16lo(dk_qw[u])
+                                dk_qf[2 * u + 1] = _p19_bf16hi(dk_qw[u])
+                                dk_kf[2 * u] = _p19_bf16lo(dk_kw[u])
+                                dk_kf[2 * u + 1] = _p19_bf16hi(dk_kw[u])
+                            qhv = dk_qf.load() * rqn
+                            khv = dk_kf.load() * rkn
+                        else:
+                            qhv = qr.load().to(cutlass.Float32) * rqn
+                            khv = kr.load().to(cutlass.Float32) * rkn
+                        qr.store((qhv * decv).to(cutlass.BFloat16))
+                        kr.store((khv * decv).to(cutlass.BFloat16))
+                        if cutlass.const_expr(RCP_DECOR_ == 1):
+                            # The inverse decoration is exactly reciprocal to the
+                            # forward decay.  Its consumer is rounded to BF16, so
+                            # a native approximate reciprocal avoids a second
+                            # vector exp2 while retaining more precision than
+                            # that store.  The exp2 control remains for matched
+                            # profiling.
+                            idecv = cute.math.rcp(decv, approx=True, ftz=True)
+                        else:
+                            idecv = cute.math.exp2(anch - gv8, fastmath=True)
+                        dq8 = v_qd8[(rw2, None, sg2 & 7, sg2 >> 3, inst)]
+                        cute.autovec_copy(qr, dq8)
+                        dk8 = v_kd8[(rw2, None, sg2 & 7, sg2 >> 3, inst)]
+                        cute.autovec_copy(kr, dk8)
+                        kr.store((khv * idecv).to(cutlass.BFloat16))
+                        di8 = v_ki8[(rw2, None, sg2 & 7, sg2 >> 3, inst)]
+                        cute.autovec_copy(kr, di8)
+                    # gt/rf (dedicated buffers; gcs row 31 stable since the
+                    # post-walker barrier -> rides the decoration phase)
+                    if ptl < D:
+                        gl_t = cutlass.Float32(v_gcs[C // 2 - 1, ptl, inst])
+                        if cutlass.const_expr(SA != 0):
+                            rfv = _exp2f(gl_t)
+                        else:
+                            rfv = _exp2f(gl_t - anch)
+                        v_rf[pch, inst] = rfv
+                        v_gt[pch, inst] = rfv * konst2
+                    if ptl == 0:
+                        if cutlass.const_expr((P3_ & 8) == 0):
+                            v_rf[D, inst] = _exp2f(anch)
+                        else:
+                            v_rfd[inst] = _exp2f(anch)
+
+# ---- gen/kernel.tmpl (dsp11 decode): a name no live line reads any more after the cuts above
+    VREL = (P11_ >> 1) & 1
+# ---- gen/kernel.tmpl (dsp4 / dsp5 decode comments, replaced by the U4 a1 / a2 comment + asserts)
+    # dsp4 P4_: HALF 1, VOUT 2, R6 4 (python ints; all identical to pk3 at P4_ = 0)
+    # dsp5 P5_: RU 1, GORD 2, GPOOL 4, GORDB 8 (python ints; identical to pk4 at P5_ = 0)

@@ -1,5 +1,5 @@
 {
- "note": "B = 1 single-sequence routes on B200; ratio = ours / best SOTA, measured on the same box per cell (estimate: composed from paired runs)",
+ "note": "B = 1 single-sequence routes on B200; ratio = ours / best SOTA, measured on the same box per cell (estimate: composed from paired runs); 12-06 H4 2K / 4K: CP-H (persistent_cph) -> PH + the cpx correction cpx_s1x1 (back=cp2x, persistent), results/corrk/PREREG_CORRK.md (b200r6 same box: 2K cp2x 40.1 / CP-H 41.3 = 0.971 x, 4K cp2x 50.2 / CP-H 53.6 = 0.937 x; bitwise, FP64 identical; the 2K cp2x4 arm (39.2, cpx_s4x2, B200-only smem) stays in arms.json for bench rows): ratio = ratio_cph x that (estimate); spec_cph / ratio_cph = the old CP-H arm (still in arms.json, for comparison)",
  "cells": [
   {
    "H": 32,
@@ -220,20 +220,24 @@
   {
    "H": 4,
    "T": 4096,
-   "spec": "cph:v1anf_x5mnq1_w2@6",
+   "spec": "ph:6u:1:4:1:il|base=route:x5mnq1_w2,back=cp2x",
    "sota": "frost",
    "sota_us": 84.355,
-   "ratio": 0.6093,
-   "estimate": false
+   "ratio": 0.5709,
+   "estimate": true,
+   "spec_cph": "cph:v1anf_x5mnq1_w2@6",
+   "ratio_cph": 0.6093
   },
   {
    "H": 4,
    "T": 2048,
-   "spec": "cph:v1anf_x5rnq1_w3@4",
+   "spec": "ph:4:0:2:0:il|base=route:x5rnq1_w3,back=cp2x",
    "sota": "smallbh_fp32",
    "sota_us": 57.726,
-   "ratio": 0.7117,
-   "estimate": false
+   "ratio": 0.6911,
+   "estimate": true,
+   "spec_cph": "cph:v1anf_x5rnq1_w3@4",
+   "ratio_cph": 0.7117
   },
   {
    "H": 2,
